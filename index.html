@@ -2039,8 +2039,17 @@ self.addEventListener('fetch', event => {
     const lastExportAt = Number.isFinite(data.lastExportAt) && data.lastExportAt > 0 ? data.lastExportAt : null;
     const createdAt = data.meta && Number.isFinite(data.meta.createdAt) ? data.meta.createdAt : Date.now();
     const profileUpdatedAt = data.meta && Number.isFinite(data.meta.profileUpdatedAt) && data.meta.profileUpdatedAt > 0 ? data.meta.profileUpdatedAt : createdAt;
+    // 分类删除墓碑清洗：{ [分类id]: 删除时间戳ms }，防止云同步把已删除分类重新合并回来
+    const catTombstones = {};
+    const rawCatTombs = data.meta && data.meta.catTombstones;
+    if (rawCatTombs && typeof rawCatTombs === 'object' && !Array.isArray(rawCatTombs)) {
+      Object.keys(rawCatTombs).forEach(k => {
+        const ts = Number(rawCatTombs[k]);
+        if (k && Number.isFinite(ts) && ts > 0) catTombstones[k] = ts;
+      });
+    }
 
-    return { version: DATA_VERSION, categories: cats, records, tombstones, budgets, recurring, lastExportAt, theme, meta: { createdAt, profileUpdatedAt } };
+    return { version: DATA_VERSION, categories: cats, records, tombstones, budgets, recurring, lastExportAt, theme, meta: { createdAt, profileUpdatedAt, catTombstones } };
   }
   // 暴露给外部测试或调试调用
   window.migrateData = migrate;
@@ -2104,6 +2113,10 @@ self.addEventListener('fetch', event => {
 
   function getCategoryById(id) {
     return state.categories.find(c => c.id === id) || null;
+  }
+  // 「其他」与「其它」语义相同：判重/合并时视为同一分类，避免界面出现两个读音写法近似的分类
+  function isSameOrOtherAlias(a, b) {
+    return a === b || (a === '其他' && b === '其它') || (a === '其它' && b === '其他');
   }
   function getCategoryName(r) {
     const c = getCategoryById(r.categoryId);
@@ -3181,8 +3194,8 @@ self.addEventListener('fetch', event => {
     const type = document.getElementById('newCatType').value;
     if (!name) { toast('请输入分类名称', 'error'); nameInput.focus(); return; }
     if (name.length > 12) { toast('分类名称不能超过 12 个字', 'error'); return; }
-    if (state.categories.some(c => c.type === type && c.name === name)) {
-      toast('该类型下已存在同名分类「' + name + '」', 'error'); return;
+    if (state.categories.some(c => c.type === type && isSameOrOtherAlias(c.name, name))) {
+      toast('该类型下已存在同名（或同义）分类「' + (name === '其它' ? '其他' : name) + '」，无需重复添加', 'error'); return;
     }
     state.categories.push({ id: uid('cat'), type, name });
     saveState();
@@ -3211,8 +3224,8 @@ self.addEventListener('fetch', event => {
     const doRename = () => {
       const name = input.value.trim();
       if (!name) { toast('分类名称不能为空', 'error'); return; }
-      if (state.categories.some(c => c.type === cat.type && c.name === name && c.id !== cat.id)) {
-        toast('已存在同名分类，请换一个名字', 'error'); return;
+      if (state.categories.some(c => c.type === cat.type && c.id !== cat.id && isSameOrOtherAlias(c.name, name))) {
+        toast('已存在同名（或同义）分类，请换一个名字', 'error'); return;
       }
       cat.name = name;
       saveState();
@@ -3435,7 +3448,9 @@ self.addEventListener('fetch', event => {
     });
     // 确保各类型默认分类齐全（防止导入数据里缺分类导致后续无选项）
     DEFAULT_CATEGORIES.forEach(dc => {
-      if (!mergedCats.some(x => x.type === dc.type && x.name === dc.name)) mergedCats.push({ ...dc });
+      const catTombs = (state.meta && state.meta.catTombstones) || {};
+      if (catTombs[dc.id]) return; // 本机明确删除过的默认分类不再因导入而复活
+      if (!mergedCats.some(x => x.type === dc.type && isSameOrOtherAlias(x.name, dc.name))) mergedCats.push({ ...dc });
     });
     const sig = r => `${r.type}|${r.amount}|${r.date}|${r.categoryId}|${r.note || ''}`;
     const existingIds = new Set(state.records.map(r => r.id));
@@ -3771,6 +3786,7 @@ self.addEventListener('fetch', event => {
   let syncApplying = false;        // 正在把合并结果写回本地，抑制本地 diff 时间戳更新与自动同步递归
   let localSnap = new Map();       // 本地已知记录业务指纹快照（自动侦测新增/修改/删除，覆盖所有现有功能入口）
   let localProfileFp = '';         // 本地已知设置指纹快照（分类、预算、周期规则）
+  let localCatSnap = new Set();    // 本地已知分类 id 快照（自动侦测分类删除并记录墓碑）
   let syncDebounceTimer = null;    // 本地变更后防抖同步定时器
   let syncInFlight = false;        // 同步并发锁
   let syncQueued = false;          // 同步过程中又发生本地修改时排队补跑一次
@@ -3789,7 +3805,8 @@ self.addEventListener('fetch', event => {
     return profileContentString({
       categories: state.categories,
       budgets: state.budgets,
-      recurring: state.recurring
+      recurring: state.recurring,
+      catTombstones: (state.meta && state.meta.catTombstones) || {}
     });
   }
 
@@ -3798,12 +3815,14 @@ self.addEventListener('fetch', event => {
     const cats = (obj.categories || []).map(c => [c.id, c.type, c.name]);
     const buds = Object.keys(obj.budgets || {}).sort().map(k => [k, obj.budgets[k]]);
     const recs = (obj.recurring || []).map(r => [r.id, r.categoryId, r.amount, r.day, r.note || '', !!r.active, r.startMonth, r.lastGeneratedMonth || null]);
-    return JSON.stringify({ cats, buds, recs });
+    const ctombs = Object.keys(obj.catTombstones || {}).sort().map(k => [k, obj.catTombstones[k]]);
+    return JSON.stringify({ cats, buds, recs, ctombs });
   }
 
   // 重建本地快照（在 loadState 初始加载后、每次合并写回后调用）
   function resetLocalSyncSnapshot() {
     localSnap = new Map(state.records.map(r => [r.id, recFingerprint(r)]));
+    localCatSnap = new Set(state.categories.map(c => c.id));
     localProfileFp = profileFingerprint();
   }
 
@@ -3831,6 +3850,18 @@ self.addEventListener('fetch', event => {
     Object.keys(state.tombstones).forEach(k => {
       if (!(state.tombstones[k] > cutoff)) delete state.tombstones[k];
     });
+    // 分类删除墓碑：对比上次快照找出本次被删分类并记录时间戳；若同 id 重新出现则清除墓碑
+    if (!state.meta || typeof state.meta !== 'object') state.meta = { createdAt: now };
+    if (!state.meta.catTombstones || typeof state.meta.catTombstones !== 'object' || Array.isArray(state.meta.catTombstones)) state.meta.catTombstones = {};
+    const curCatIds = new Set(state.categories.map(c => c.id));
+    localCatSnap.forEach(oldId => {
+      if (!curCatIds.has(oldId)) state.meta.catTombstones[oldId] = now;
+    });
+    curCatIds.forEach(id => { if (state.meta.catTombstones[id]) delete state.meta.catTombstones[id]; });
+    Object.keys(state.meta.catTombstones).forEach(k => {
+      if (!(state.meta.catTombstones[k] > cutoff)) delete state.meta.catTombstones[k];
+    });
+    localCatSnap = curCatIds;
     const pf = profileFingerprint();
     if (pf !== localProfileFp) {
       if (!state.meta || typeof state.meta !== 'object') state.meta = { createdAt: now };
@@ -4028,19 +4059,34 @@ self.addEventListener('fetch', event => {
     const rProfAt = remoteProfRow ? (Number(remoteProfRow.updated_at) || 0) : 0;
     const lProfAt = Number(state.meta.profileUpdatedAt) || Number(state.meta.createdAt) || 0;
 
-    // 1. 分类合并：按 id 合并；不同 id 但同类型同名时映射到同一规范分类，避免两端各自新建分类后重复
-    const mergedCats = state.categories.map(c => ({ ...c }));
+    // 1. 分类合并：按 id 合并并应用分类删除墓碑（本机或云端删过的分类绝不再因并集合并复活）
+    // 不同 id 但同类型同名（含「其他/其它」同义）时映射到同一规范分类
+    const lCatTombs = (state.meta && state.meta.catTombstones) || {};
+    const rCatTombs = (rProf && rProf.catTombstones && typeof rProf.catTombstones === 'object' && !Array.isArray(rProf.catTombstones)) ? rProf.catTombstones : {};
+    const mergedCatTombs = {};
+    [lCatTombs, rCatTombs].forEach(src => {
+      if (!src || typeof src !== 'object' || Array.isArray(src)) return;
+      Object.keys(src).forEach(k => {
+        const t = Number(src[k]) || 0;
+        if (k && t > (mergedCatTombs[k] || 0)) mergedCatTombs[k] = t;
+      });
+    });
+    const catTombCutoff = Date.now() - 90 * 86400000;
+    Object.keys(mergedCatTombs).forEach(k => { if (mergedCatTombs[k] <= catTombCutoff) delete mergedCatTombs[k]; });
+    const isCatDeleted = id => (Number(mergedCatTombs[id]) || 0) > 0;
+    const mergedCats = state.categories.filter(c => !isCatDeleted(c.id)).map(c => ({ ...c }));
     const catRemap = new Map();
     if (rProf && Array.isArray(rProf.categories)) {
       rProf.categories.forEach(rc => {
         if (!rc || typeof rc.id !== 'string' || (rc.type !== 'expense' && rc.type !== 'income') || typeof rc.name !== 'string' || !rc.name.trim()) return;
+        if (isCatDeleted(rc.id)) return; // 墓碑命中：忽略远端残留分类，不重新加入 mergedCats
         const name = rc.name.trim().slice(0, 20);
         const sameId = mergedCats.find(c => c.id === rc.id);
         if (sameId) {
           if (rProfAt > lProfAt) sameId.name = name;
           return;
         }
-        const sameName = mergedCats.find(c => c.type === rc.type && c.name === name);
+        const sameName = mergedCats.find(c => c.type === rc.type && isSameOrOtherAlias(c.name, name));
         if (sameName) { catRemap.set(rc.id, sameName.id); return; }
         mergedCats.push({ id: rc.id, type: rc.type, name });
       });
@@ -4111,7 +4157,7 @@ self.addEventListener('fetch', event => {
       recurring: srcRecurring,
       lastExportAt: state.lastExportAt,
       theme: state.theme,
-      meta: Object.assign({}, state.meta, { profileUpdatedAt: Math.max(lProfAt, rProfAt) })
+      meta: Object.assign({}, state.meta, { profileUpdatedAt: Math.max(lProfAt, rProfAt), catTombstones: mergedCatTombs })
     });
     if (!cleaned) throw new Error('合并数据校验失败');
 
@@ -4138,13 +4184,13 @@ self.addEventListener('fetch', event => {
       }
     });
 
-    const nextProfContent = { categories: cleaned.categories, budgets: cleaned.budgets, recurring: cleaned.recurring };
+    const nextProfContent = { categories: cleaned.categories, budgets: cleaned.budgets, recurring: cleaned.recurring, catTombstones: cleaned.meta.catTombstones || mergedCatTombs };
     const nextProfAt = Number(cleaned.meta.profileUpdatedAt) || lProfAt || Date.now();
     const needPushProf = !remoteProfRow || nextProfAt > rProfAt
       || (nextProfAt === rProfAt && profileContentString(nextProfContent) !== profileContentString(rProf.payload || {}));
     const profRowToUpsert = needPushProf ? {
       user_id: userId,
-      payload: { categories: nextProfContent.categories, budgets: nextProfContent.budgets, recurring: nextProfContent.recurring, updatedAt: nextProfAt },
+      payload: { categories: nextProfContent.categories, budgets: nextProfContent.budgets, recurring: nextProfContent.recurring, catTombstones: nextProfContent.catTombstones, updatedAt: nextProfAt },
       updated_at: nextProfAt
     } : null;
 
