@@ -1233,12 +1233,54 @@
     .cat-chip { padding: 4px 6px 4px 10px; }
     .cat-chip button { min-width: 44px; min-height: 44px; font-size: 16px; }
     .modal-actions { gap: 10px; }
-    .modal-actions .btn { flex: 1; min-height: 48px; }
+  .modal-actions .btn { flex: 1; min-height: 48px; }
+}
+
+  /* ========== 云端同步设置卡片 ========== */
+  .sync-status-box {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px 14px;
+    font-size: 13px;
+    line-height: 1.7;
+    color: var(--text-secondary);
+    margin-bottom: 14px;
+  }
+  .sync-status-box strong { color: var(--text); }
+  .sync-status-box.ok { border-color: rgba(16, 185, 129, 0.45); }
+  .sync-status-box.err { border-color: var(--danger-border); background: var(--expense-soft); }
+  .sync-auth-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px 14px;
+    margin-bottom: 12px;
+  }
+  .sync-btn-row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px; }
+  .sync-btn-row .btn { min-height: 40px; }
+  .sync-hint {
+    margin-top: 12px;
+    padding: 11px 13px;
+    border-radius: 10px;
+    background: var(--primary-soft);
+    color: var(--text);
+    font-size: 12.5px;
+    line-height: 1.75;
+  }
+  .sync-cfg-details { margin-top: 14px; font-size: 12.5px; color: var(--text-secondary); }
+  .sync-cfg-details summary { cursor: pointer; padding: 8px 0; min-height: 32px; }
+  .sync-steps { margin: 14px 0 0; padding-left: 20px; font-size: 12.5px; color: var(--text-secondary); line-height: 1.85; }
+  .sync-switch-label { display: inline-flex; align-items: center; gap: 8px; font-size: 13.5px; color: var(--text); cursor: pointer; min-height: 40px; }
+  .sync-switch-label input { width: 18px; height: 18px; accent-color: var(--primary); }
+  @media (max-width: 767px) {
+    .sync-auth-grid { grid-template-columns: 1fr; gap: 10px; }
+    .sync-btn-row .btn { flex: 1 1 140px; min-height: 44px; }
+    .sync-auth-grid input, .sync-cfg-details input { font-size: 16px !important; min-height: 44px; }
   }
 
-  @keyframes sheetUp {
-    from { transform: translateY(100%); }
-    to { transform: translateY(0); }
+@keyframes sheetUp {
+  from { transform: translateY(100%); }
+  to { transform: translateY(0); }
   }
 </style>
 </head>
@@ -1499,6 +1541,63 @@
             </div>
           </div>
 
+          <div class="card settings-wide" id="cloudSyncCard">
+            <h2 class="card-title"><span>云端同步（多设备互通）</span><span class="pwa-status" id="syncBadge">未登录</span></h2>
+            <p style="font-size:13px;line-height:1.8;color:var(--text-secondary);margin:0 0 12px;">
+              基于 Supabase 安全云存储，登录同一邮箱后，账单、分类、月度预算与周期规则会在多台设备间自动同步。数据先保存在本机，断网也能正常记账，联网后自动补同步；每位用户只能访问自己的数据（数据库行级安全隔离）。
+            </p>
+            <div class="sync-status-box" id="syncStatusBox">正在读取同步状态…</div>
+
+            <div id="syncAuthBox">
+              <div class="sync-auth-grid">
+                <div class="field">
+                  <label for="syncEmailInput">邮箱</label>
+                  <input type="email" id="syncEmailInput" autocomplete="email" placeholder="输入常用邮箱" maxlength="120">
+                </div>
+                <div class="field">
+                  <label for="syncPasswordInput">密码</label>
+                  <input type="password" id="syncPasswordInput" autocomplete="current-password" placeholder="密码（至少 6 位）" maxlength="72">
+                </div>
+              </div>
+              <div class="sync-btn-row" style="margin-top:0;">
+                <button type="button" class="btn btn-primary" id="btnSyncLogin">登录并同步</button>
+                <button type="button" class="btn" id="btnSyncSignup">注册新账号</button>
+              </div>
+              <div class="sync-hint" id="syncAuthHint" style="display:none;"></div>
+            </div>
+
+            <div id="syncAccountBox" style="display:none;">
+              <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 20px;">
+                <label class="sync-switch-label"><input type="checkbox" id="syncAutoToggle" checked>开启自动同步（记账后 2.5 秒及每 30 秒自动检查）</label>
+                <div class="sync-btn-row" style="margin-top:0;">
+                  <button type="button" class="btn btn-primary" id="btnSyncNow">立即同步</button>
+                  <button type="button" class="btn" id="btnSyncLogout">退出登录</button>
+                </div>
+              </div>
+            </div>
+
+            <details class="sync-cfg-details">
+              <summary>服务器连接设置（已预填默认 Supabase 项目，换设备一般无需修改）</summary>
+              <div class="sync-auth-grid" style="margin-top:8px;">
+                <div class="field">
+                  <label for="syncUrlInput">Project URL</label>
+                  <input type="text" id="syncUrlInput" inputmode="url" placeholder="https://xxxx.supabase.co">
+                </div>
+                <div class="field">
+                  <label for="syncKeyInput">Publishable Key（公开密钥，非 service_role）</label>
+                  <input type="text" id="syncKeyInput" placeholder="sb_publishable_...">
+                </div>
+              </div>
+              <div style="font-size:12px;color:var(--text-secondary);">修改后自动保存到本机。请只使用公开密钥（anon / publishable），切勿把 service_role 密钥填入网页。</div>
+            </details>
+
+            <ol class="sync-steps">
+              <li><strong>首次使用</strong>：在任一设备输入邮箱和密码点「注册新账号」；若提示需要邮箱验证，去邮箱点开确认链接（跳转 localhost 打不开页面不影响验证结果），再回来点「登录并同步」。</li>
+              <li><strong>其他设备接入</strong>：在另一台手机或电脑打开同一个网址，进入「设置 → 云端同步」，输入同一个邮箱和密码点「登录并同步」即可自动拉取全部数据。</li>
+              <li>离线或同步失败时不会丢失记账，所有修改都会留在本机，网络恢复或重新打开页面后自动重试。</li>
+            </ol>
+          </div>
+
           <div class="card">
             <h2 class="card-title"><span>分类管理</span><span class="sub">改名会同步到历史账单</span></h2>
             <div id="catManageList"></div>
@@ -1630,7 +1729,7 @@
 <!-- 内联 Service Worker 源码（与 sw.js 同步，用于回退注册） -->
 <script type="text/plain" id="swCode">
 // Service Worker：缓存核心静态资源，实现断网离线打开
-const CACHE_NAME = 'personal-ledger-v5';
+const CACHE_NAME = 'personal-ledger-v6';
 const CORE_ASSETS = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png'];
 
 self.addEventListener('install', event => {
@@ -1673,7 +1772,9 @@ self.addEventListener('fetch', event => {
   /* ==================== 常量与工具 ==================== */
   const STORAGE_KEY = 'personal_ledger_v1';
   const THEME_KEY = 'personal_ledger_theme';
-  const DATA_VERSION = 2;
+  const DATA_VERSION = 3;
+  const DEFAULT_SB_URL = 'https://rsrwtddwiedxlpppyvpa.supabase.co';
+  const DEFAULT_SB_KEY = 'sb_publishable_KuegQdjDY-OMTDQHgIWTFQ_CxGTh6vq';
   const PALETTE = ['#2563eb', '#f59e0b', '#10b981', '#ef4444', '#8b5cf6', '#06b6d4', '#ec4899', '#84cc16', '#64748b', '#f97316', '#14b8a6', '#6366f1'];
 
   const DEFAULT_CATEGORIES = [
@@ -1810,6 +1911,7 @@ self.addEventListener('fetch', event => {
     version: DATA_VERSION,
     categories: [],
     records: [],
+    tombstones: {},
     budgets: {},
     recurring: [],
     lastExportAt: null,
@@ -1842,6 +1944,12 @@ self.addEventListener('fetch', event => {
       if (data.lastExportAt === undefined) data.lastExportAt = null;
       if (data.meta == null) data.meta = { createdAt: Date.now() };
       data.version = 2;
+    }
+    // v2 -> v3：新增云端同步所需的记录修改时间 updatedAt、删除墓碑 tombstones 与资料修改时间 meta.profileUpdatedAt
+    if (data.version < 3) {
+      if (!data.tombstones || typeof data.tombstones !== 'object' || Array.isArray(data.tombstones)) data.tombstones = {};
+      if (data.meta && typeof data.meta === 'object' && !Number.isFinite(data.meta.profileUpdatedAt)) data.meta.profileUpdatedAt = Number(data.meta.createdAt) || Date.now();
+      data.version = 3;
     }
 
     // 分类清洗：确保 id 唯一、收支两类均非空
@@ -1880,9 +1988,20 @@ self.addEventListener('fetch', event => {
         if (recIds.has(id)) id = uid('mig');
         recIds.add(id);
         const catId = cats.some(c => c.id === r.categoryId) ? r.categoryId : fallbackCat(r.type);
-        const rec = { id, type: r.type, amount: cents, categoryId: catId, date: r.date, note: typeof r.note === 'string' ? r.note : '', createdAt: Number.isFinite(r.createdAt) ? r.createdAt : Date.now() };
+        const createdAt = Number.isFinite(r.createdAt) ? r.createdAt : Date.now();
+        const updatedAt = Number.isFinite(r.updatedAt) && r.updatedAt > 0 ? r.updatedAt : createdAt;
+        const rec = { id, type: r.type, amount: cents, categoryId: catId, date: r.date, note: typeof r.note === 'string' ? r.note : '', createdAt, updatedAt };
         if (typeof r.recurringId === 'string') rec.recurringId = r.recurringId;
         records.push(rec);
+      });
+    }
+
+    // 删除墓碑清洗：{ [记录id]: 删除时间戳ms }
+    const tombstones = {};
+    if (data.tombstones && typeof data.tombstones === 'object' && !Array.isArray(data.tombstones)) {
+      Object.keys(data.tombstones).forEach(k => {
+        const ts = Number(data.tombstones[k]);
+        if (k && Number.isFinite(ts) && ts > 0) tombstones[k] = ts;
       });
     }
 
@@ -1919,8 +2038,9 @@ self.addEventListener('fetch', event => {
     const theme = ['light', 'dark', 'system'].includes(data.theme) ? data.theme : 'system';
     const lastExportAt = Number.isFinite(data.lastExportAt) && data.lastExportAt > 0 ? data.lastExportAt : null;
     const createdAt = data.meta && Number.isFinite(data.meta.createdAt) ? data.meta.createdAt : Date.now();
+    const profileUpdatedAt = data.meta && Number.isFinite(data.meta.profileUpdatedAt) && data.meta.profileUpdatedAt > 0 ? data.meta.profileUpdatedAt : createdAt;
 
-    return { version: DATA_VERSION, categories: cats, records, budgets, recurring, lastExportAt, theme, meta: { createdAt } };
+    return { version: DATA_VERSION, categories: cats, records, tombstones, budgets, recurring, lastExportAt, theme, meta: { createdAt, profileUpdatedAt } };
   }
   // 暴露给外部测试或调试调用
   window.migrateData = migrate;
@@ -1936,12 +2056,15 @@ self.addEventListener('fetch', event => {
       if (!migrated) return false;
       state.categories = migrated.categories;
       state.records = migrated.records;
+      state.tombstones = migrated.tombstones || {};
       state.budgets = migrated.budgets;
       state.recurring = migrated.recurring;
       state.lastExportAt = migrated.lastExportAt;
       state.meta = migrated.meta;
       if (['light', 'dark', 'system'].includes(migrated.theme) && !savedTheme) state.theme = migrated.theme;
       state.version = migrated.version;
+      // 先建立快照再 saveState，避免首次迁移保存时把旧记录误判为新修改
+      if (typeof resetLocalSyncSnapshot === 'function') resetLocalSyncSnapshot();
       saveState();
       return true;
     } catch (e) {
@@ -1957,10 +2080,12 @@ self.addEventListener('fetch', event => {
 
   function saveState() {
     try {
+      if (!syncApplying) trackLocalChanges();
       const payload = {
         version: DATA_VERSION,
         categories: state.categories,
         records: state.records,
+        tombstones: state.tombstones || {},
         budgets: state.budgets,
         recurring: state.recurring,
         lastExportAt: state.lastExportAt,
@@ -1969,6 +2094,7 @@ self.addEventListener('fetch', event => {
       };
       localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
       localStorage.setItem(THEME_KEY, state.theme);
+      if (!syncApplying && typeof onLocalDataSaved === 'function') onLocalDataSaved();
       return true;
     } catch (e) {
       toast('保存失败：浏览器存储空间可能不足', 'error');
@@ -3046,6 +3172,7 @@ self.addEventListener('fetch', event => {
     renderBudgetSettingsInputs();
     renderRecurringSettings();
     syncThemeSwitch();
+    renderSyncSettings();
   }
 
   function addCategory() {
@@ -3267,7 +3394,7 @@ self.addEventListener('fetch', event => {
 
       openModal(`
         <h3>导入数据确认</h3>
-        <p class="modal-desc">文件校验通过（数据版本 v2）：包含 <strong>${result.categories.length}</strong> 个分类、<strong>${result.records.length}</strong> 条账单${result.recurring.length ? '、' + result.recurring.length + ' 条周期规则' : ''}。<br>当前本地共有 ${state.records.length} 条账单。请选择导入方式：</p>
+        <p class="modal-desc">文件校验通过（数据版本 v${Number(parsed.version) || DATA_VERSION}）：包含 <strong>${result.categories.length}</strong> 个分类、<strong>${result.records.length}</strong> 条账单${result.recurring.length ? '、' + result.recurring.length + ' 条周期规则' : ''}。<br>当前本地共有 ${state.records.length} 条账单。请选择导入方式：</p>
         <div style="background:var(--surface-2);border-radius:10px;padding:12px 14px;font-size:13px;color:var(--text-secondary);line-height:1.7;">
           • <strong>合并导入</strong>：保留现有账单，追加文件中的账单（自动去重），同名分类自动对齐。<br>
           • <strong>覆盖导入</strong>：清空现有账单，完全替换为文件中的分类和账单。
@@ -3635,6 +3762,699 @@ self.addEventListener('fetch', event => {
     registerServiceWorker();
   }
 
+  /* ==================== Supabase 云端同步（原生 fetch，零外部库，离线优先） ==================== */
+  const SYNC_CFG_KEY = 'ledger_supabase_config_v1';
+  const SYNC_SESSION_KEY = 'ledger_supabase_session_v1';
+  const SYNC_AUTO_KEY = 'ledger_supabase_autosync_v1';
+  const SYNC_EMAIL_KEY = 'ledger_supabase_last_email_v1';
+
+  let syncApplying = false;        // 正在把合并结果写回本地，抑制本地 diff 时间戳更新与自动同步递归
+  let localSnap = new Map();       // 本地已知记录业务指纹快照（自动侦测新增/修改/删除，覆盖所有现有功能入口）
+  let localProfileFp = '';         // 本地已知设置指纹快照（分类、预算、周期规则）
+  let syncDebounceTimer = null;    // 本地变更后防抖同步定时器
+  let syncInFlight = false;        // 同步并发锁
+  let syncQueued = false;          // 同步过程中又发生本地修改时排队补跑一次
+  let lastSyncAt = 0;              // 最近一次同步成功的时间戳
+  let syncStatusText = '未登录';   // 右上角小徽章文案
+  let syncStatusKind = 'idle';     // idle | ok | busy | warn | err
+  let syncStatusDetail = '';       // 状态框详细说明
+  let syncAuthBusy = false;        // 登录/注册请求防重复点击
+
+  // 记录业务字段指纹（不包含 updatedAt，防止更新 updatedAt 本身再次触发变更判断）
+  function recFingerprint(r) {
+    return r.type + '|' + r.amount + '|' + r.categoryId + '|' + r.date + '|' + (r.note || '') + '|' + (r.recurringId || '');
+  }
+
+  function profileFingerprint() {
+    return profileContentString({
+      categories: state.categories,
+      budgets: state.budgets,
+      recurring: state.recurring
+    });
+  }
+
+  // 固定键顺序序列化设置内容，避免 jsonb 键排序差异造成假变更
+  function profileContentString(obj) {
+    const cats = (obj.categories || []).map(c => [c.id, c.type, c.name]);
+    const buds = Object.keys(obj.budgets || {}).sort().map(k => [k, obj.budgets[k]]);
+    const recs = (obj.recurring || []).map(r => [r.id, r.categoryId, r.amount, r.day, r.note || '', !!r.active, r.startMonth, r.lastGeneratedMonth || null]);
+    return JSON.stringify({ cats, buds, recs });
+  }
+
+  // 重建本地快照（在 loadState 初始加载后、每次合并写回后调用）
+  function resetLocalSyncSnapshot() {
+    localSnap = new Map(state.records.map(r => [r.id, recFingerprint(r)]));
+    localProfileFp = profileFingerprint();
+  }
+
+  // 自动侦测所有入口（记一笔、编辑、删除、撤销、分类改名/删除、导入、清空、周期补记）造成的变更
+  function trackLocalChanges() {
+    if (!state.tombstones || typeof state.tombstones !== 'object') state.tombstones = {};
+    const now = Date.now();
+    const curSnap = new Map();
+    state.records.forEach(r => {
+      const fp = recFingerprint(r);
+      curSnap.set(r.id, fp);
+      if (localSnap.has(r.id)) {
+        if (localSnap.get(r.id) !== fp || !Number.isFinite(r.updatedAt)) r.updatedAt = now;
+      } else {
+        // 本地新出现或刚恢复（如撤销删除）的记录赋予最新时间戳，覆盖旧删除墓碑
+        r.updatedAt = now;
+      }
+      if (state.tombstones[r.id]) delete state.tombstones[r.id];
+    });
+    localSnap.forEach((fp, oldId) => {
+      if (!curSnap.has(oldId)) state.tombstones[oldId] = now;
+    });
+    // 清理超过 90 天的本地墓碑（云端墓碑保留，拉取时会自愈恢复，不会复活已删账单）
+    const cutoff = now - 90 * 86400000;
+    Object.keys(state.tombstones).forEach(k => {
+      if (!(state.tombstones[k] > cutoff)) delete state.tombstones[k];
+    });
+    const pf = profileFingerprint();
+    if (pf !== localProfileFp) {
+      if (!state.meta || typeof state.meta !== 'object') state.meta = { createdAt: now };
+      state.meta.profileUpdatedAt = now;
+      localProfileFp = pf;
+    } else if (!Number.isFinite(state.meta.profileUpdatedAt)) {
+      state.meta.profileUpdatedAt = Number(state.meta.createdAt) || now;
+    }
+    localSnap = curSnap;
+  }
+
+  function getSyncConfig() {
+    let saved = {};
+    try { saved = JSON.parse(localStorage.getItem(SYNC_CFG_KEY) || '{}') || {}; } catch (e) {}
+    const url = String(saved.url || DEFAULT_SB_URL).trim().replace(/\/+$/, '');
+    const anonKey = String(saved.anonKey || DEFAULT_SB_KEY).trim();
+    return { url, anonKey };
+  }
+
+  function saveSyncConfig(url, anonKey) {
+    localStorage.setItem(SYNC_CFG_KEY, JSON.stringify({ url: String(url || '').trim().replace(/\/+$/, ''), anonKey: String(anonKey || '').trim() }));
+  }
+
+  function isAutoSyncEnabled() {
+    return localStorage.getItem(SYNC_AUTO_KEY) !== '0';
+  }
+
+  function getSyncSession() {
+    try {
+      const s = JSON.parse(localStorage.getItem(SYNC_SESSION_KEY) || 'null');
+      return (s && s.access_token && s.user && s.user.id) ? s : null;
+    } catch (e) { return null; }
+  }
+
+  function saveSyncSession(data) {
+    const s = {
+      access_token: data.access_token,
+      refresh_token: data.refresh_token,
+      expires_at: Date.now() + (Number(data.expires_in) || 3600) * 1000,
+      user: data.user || { id: '', email: '' }
+    };
+    localStorage.setItem(SYNC_SESSION_KEY, JSON.stringify(s));
+    return s;
+  }
+
+  function clearSyncSession() {
+    localStorage.removeItem(SYNC_SESSION_KEY);
+  }
+
+  function friendlySbError(rawMsg, status) {
+    const msg = String(rawMsg || '');
+    const low = msg.toLowerCase();
+    if (low.includes('invalid login credentials')) return '邮箱或密码不正确，请检查后重试';
+    if (low.includes('email not confirmed')) return '邮箱尚未验证：请先到邮箱点击确认邮件中的链接，再回来登录';
+    if (low.includes('user already registered') || low.includes('already been registered')) return '该邮箱已注册，请直接点击「登录并同步」';
+    if (low.includes('password should be at least')) return '密码太短，请设置至少 6 位密码';
+    if (low.includes('unable to validate email') || low.includes('invalid format')) return '邮箱格式不正确，请检查输入';
+    if (status === 429 || low.includes('rate limit')) return '请求过于频繁，请稍等一分钟再试';
+    if (low.includes('failed to fetch') || low.includes('networkerror') || low.includes('network') || low.includes('fetch failed')) return '网络连接失败：数据已安全保存在本机，联网后会自动重试同步';
+    if (low.includes('permission denied for table')) return '云端表权限未就绪：请联系项目管理员确认已执行授权 SQL';
+    return msg ? (status ? `${msg}（${status}）` : msg) : `请求失败${status ? '（' + status + '）' : ''}，请稍后重试`;
+  }
+
+  async function sbAuthFetch(path, body) {
+    const cfg = getSyncConfig();
+    let res;
+    try {
+      res = await fetch(cfg.url + '/auth/v1/' + path, {
+        method: 'POST',
+        headers: { apikey: cfg.anonKey, 'Content-Type': 'application/json' },
+        body: JSON.stringify(body || {})
+      });
+    } catch (e) {
+      throw new Error(friendlySbError(e.message || 'fetch failed', 0));
+    }
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      const err = new Error(friendlySbError(data.error_description || data.msg || data.message || '', res.status));
+      err.status = res.status;
+      throw err;
+    }
+    return data;
+  }
+
+  // 确保登录令牌有效（提前 60 秒自动用 refresh_token 续期）
+  async function ensureFreshToken(forceRefresh) {
+    const s = getSyncSession();
+    if (!s) return null;
+    if (!forceRefresh && s.expires_at - 60000 > Date.now()) return s;
+    if (!s.refresh_token) { clearSyncSession(); return null; }
+    try {
+      const data = await sbAuthFetch('token?grant_type=refresh_token', { refresh_token: s.refresh_token });
+      if (!data.access_token) throw new Error('refresh failed');
+      return saveSyncSession(data);
+    } catch (e) {
+      if (e.status === 400 || e.status === 401) {
+        clearSyncSession();
+        const err = new Error('登录状态已过期，请重新登录');
+        err.authExpired = true;
+        throw err;
+      }
+      throw e;
+    }
+  }
+
+  async function sbRestFetch(pathAndQuery, options, allowRetry) {
+    const session = await ensureFreshToken(false);
+    if (!session) {
+      const e = new Error('尚未登录或登录已过期，请重新登录');
+      e.authExpired = true;
+      throw e;
+    }
+    const cfg = getSyncConfig();
+    const headers = Object.assign({
+      apikey: cfg.anonKey,
+      Authorization: 'Bearer ' + session.access_token,
+      'Content-Type': 'application/json'
+    }, (options && options.headers) || {});
+    let res;
+    try {
+      res = await fetch(cfg.url + '/rest/v1/' + pathAndQuery, Object.assign({}, options || {}, { headers }));
+    } catch (e) {
+      throw new Error(friendlySbError(e.message || 'fetch failed', 0));
+    }
+    if (res.status === 401 && allowRetry !== false) {
+      // 服务端提前判定 JWT 失效时强制刷新令牌后重试一次
+      const fresh = await ensureFreshToken(true);
+      if (!fresh) { const err = new Error('登录已过期，请重新登录'); err.authExpired = true; throw err; }
+      return sbRestFetch(pathAndQuery, options, false);
+    }
+    return res;
+  }
+
+  // 分页拉取全部远端账单行（兼容 Supabase 默认 max-rows=1000 限制）
+  async function pullAllRemoteRecords() {
+    const pageSize = 1000;
+    const all = [];
+    for (let offset = 0; offset < 50000; offset += pageSize) {
+      const res = await sbRestFetch(`ledger_records?select=id,payload,updated_at,deleted&order=id.asc&offset=${offset}&limit=${pageSize}`);
+      const body = await res.json().catch(() => null);
+      if (!res.ok) throw new Error(friendlySbError((body && body.message) || '', res.status));
+      if (!Array.isArray(body)) throw new Error('云端返回数据格式异常');
+      all.push(...body);
+      if (body.length < pageSize) break;
+    }
+    return all;
+  }
+
+  async function pullRemoteProfile() {
+    const res = await sbRestFetch('ledger_profile?select=payload,updated_at&limit=1');
+    const body = await res.json().catch(() => null);
+    if (!res.ok) throw new Error(friendlySbError((body && body.message) || '', res.status));
+    return Array.isArray(body) && body.length ? body[0] : null;
+  }
+
+  async function upsertBatch(table, rows, onConflict) {
+    for (let i = 0; i < rows.length; i += 400) {
+      const chunk = rows.slice(i, i + 400);
+      const res = await sbRestFetch(`${table}?on_conflict=${encodeURIComponent(onConflict)}`, {
+        method: 'POST',
+        headers: { Prefer: 'resolution=merge-duplicates,return=minimal' },
+        body: JSON.stringify(chunk)
+      });
+      if (!res.ok) {
+        const b = await res.json().catch(() => ({}));
+        throw new Error(friendlySbError(b.message || '', res.status));
+      }
+    }
+  }
+
+  // 清洗远端账单结构，非法行返回 null
+  function sanitizeSyncRecord(r) {
+    if (!r || typeof r !== 'object') return null;
+    if (r.type !== 'income' && r.type !== 'expense') return null;
+    if (!Number.isInteger(r.amount) || r.amount <= 0 || !isValidDateStr(r.date)) return null;
+    const createdAt = Number.isFinite(r.createdAt) && r.createdAt > 0 ? r.createdAt : Date.now();
+    const updatedAt = Number.isFinite(r.updatedAt) && r.updatedAt > 0 ? r.updatedAt : createdAt;
+    const rec = {
+      id: String(r.id),
+      type: r.type,
+      amount: r.amount,
+      categoryId: typeof r.categoryId === 'string' ? r.categoryId : '',
+      date: r.date,
+      note: typeof r.note === 'string' ? r.note.slice(0, 200) : '',
+      createdAt,
+      updatedAt
+    };
+    if (typeof r.recurringId === 'string') rec.recurringId = r.recurringId;
+    return rec;
+  }
+
+  // 合并云端与本机数据：按 updatedAt 最后修改时间取胜 + 墓碑处理删除 + 同名分类对齐
+  function mergeCloudState(remoteRows, remoteProfRow, userId) {
+    const rProf = (remoteProfRow && remoteProfRow.payload && typeof remoteProfRow.payload === 'object') ? remoteProfRow.payload : null;
+    const rProfAt = remoteProfRow ? (Number(remoteProfRow.updated_at) || 0) : 0;
+    const lProfAt = Number(state.meta.profileUpdatedAt) || Number(state.meta.createdAt) || 0;
+
+    // 1. 分类合并：按 id 合并；不同 id 但同类型同名时映射到同一规范分类，避免两端各自新建分类后重复
+    const mergedCats = state.categories.map(c => ({ ...c }));
+    const catRemap = new Map();
+    if (rProf && Array.isArray(rProf.categories)) {
+      rProf.categories.forEach(rc => {
+        if (!rc || typeof rc.id !== 'string' || (rc.type !== 'expense' && rc.type !== 'income') || typeof rc.name !== 'string' || !rc.name.trim()) return;
+        const name = rc.name.trim().slice(0, 20);
+        const sameId = mergedCats.find(c => c.id === rc.id);
+        if (sameId) {
+          if (rProfAt > lProfAt) sameId.name = name;
+          return;
+        }
+        const sameName = mergedCats.find(c => c.type === rc.type && c.name === name);
+        if (sameName) { catRemap.set(rc.id, sameName.id); return; }
+        mergedCats.push({ id: rc.id, type: rc.type, name });
+      });
+    }
+    const mapCatId = cid => catRemap.get(cid) || cid;
+
+    // 2. 预算与周期规则：同键按资料时间戳新者胜，本机/远端独有键做并集保留，不丢本机独有分类预算
+    const adoptRemoteProf = !!rProf && rProfAt > lProfAt;
+    const localBudsMapped = {};
+    Object.keys(state.budgets || {}).forEach(k => { localBudsMapped[mapCatId(k)] = state.budgets[k]; });
+    const remoteBudsMapped = {};
+    Object.keys((rProf && rProf.budgets) || {}).forEach(k => { remoteBudsMapped[mapCatId(k)] = rProf.budgets[k]; });
+    const srcBudgets = adoptRemoteProf
+      ? Object.assign({}, localBudsMapped, remoteBudsMapped)
+      : Object.assign({}, remoteBudsMapped, localBudsMapped);
+    const localRecMap = new Map((state.recurring || []).map(r => [r.id, r]));
+    (Array.isArray(rProf && rProf.recurring) ? rProf.recurring : []).forEach(rr => {
+      if (rr && rr.id && !localRecMap.has(rr.id)) localRecMap.set(rr.id, Object.assign({}, rr, { categoryId: mapCatId(rr.categoryId) }));
+      else if (rr && rr.id && adoptRemoteProf) localRecMap.set(rr.id, Object.assign({}, rr, { categoryId: mapCatId(rr.categoryId) }));
+    });
+    const srcRecurring = Array.from(localRecMap.values());
+
+    // 3. 账单合并（含远端删除墓碑与本机删除墓碑双向比较）
+    const localMap = new Map(state.records.map(r => [r.id, Object.assign({}, r)]));
+    const tomb = Object.assign({}, state.tombstones || {});
+    const remoteById = new Map();
+    let remoteAppliedCount = 0;
+
+    remoteRows.forEach(row => {
+      const id = String(row && row.id || '');
+      if (!id) return;
+      remoteById.set(id, row);
+      const rt = Number(row.updated_at) || 0;
+      const lt = Number(tomb[id]) || 0;
+      const lr = localMap.get(id);
+      const lTime = lr ? (Number(lr.updatedAt) || Number(lr.createdAt) || 0) : 0;
+
+      if (row.deleted) {
+        if (rt > lt) tomb[id] = rt;
+        if (lr && lTime <= rt) localMap.delete(id);
+        return;
+      }
+      const cleanR = sanitizeSyncRecord(Object.assign({}, row.payload || {}, { id, updatedAt: Number((row.payload || {}).updatedAt) || rt }));
+      if (!cleanR) return;
+      cleanR.categoryId = mapCatId(cleanR.categoryId);
+      if (lr) {
+        if (rt > lTime) { localMap.set(id, cleanR); remoteAppliedCount++; }
+      } else {
+        // 本机没有此记录：若本地墓碑更新则保持删除，否则采用远端记录并清掉过期墓碑
+        if (lt > rt) return;
+        localMap.set(id, cleanR);
+        if (tomb[id] && tomb[id] <= rt) delete tomb[id];
+        remoteAppliedCount++;
+      }
+    });
+
+    const mergedArr = Array.from(localMap.values()).sort((a, b) => {
+      if (a.date !== b.date) return a.date < b.date ? 1 : -1;
+      return (b.createdAt || 0) - (a.createdAt || 0);
+    });
+
+    const cleaned = migrate({
+      version: DATA_VERSION,
+      categories: mergedCats,
+      records: mergedArr,
+      tombstones: tomb,
+      budgets: srcBudgets,
+      recurring: srcRecurring,
+      lastExportAt: state.lastExportAt,
+      theme: state.theme,
+      meta: Object.assign({}, state.meta, { profileUpdatedAt: Math.max(lProfAt, rProfAt) })
+    });
+    if (!cleaned) throw new Error('合并数据校验失败');
+
+    // 4. 计算需要回传云端的增量（只推变化的行，省流量省配额）
+    const rowsToUpsert = [];
+    cleaned.records.forEach(r => {
+      const uAt = Number(r.updatedAt) || Number(r.createdAt) || Date.now();
+      const rr = remoteById.get(r.id);
+      if (!rr || rr.deleted || Number(rr.updated_at) !== uAt) {
+        rowsToUpsert.push({
+          user_id: userId,
+          id: r.id,
+          payload: r,
+          updated_at: uAt,
+          deleted: false
+        });
+      }
+    });
+    Object.keys(cleaned.tombstones).forEach(id => {
+      const t = Number(cleaned.tombstones[id]) || 0;
+      const rr = remoteById.get(id);
+      if (!rr || (rr.deleted && Number(rr.updated_at) !== t) || (!rr.deleted && Number(rr.updated_at) < t)) {
+        rowsToUpsert.push({ user_id: userId, id, payload: {}, updated_at: t, deleted: true });
+      }
+    });
+
+    const nextProfContent = { categories: cleaned.categories, budgets: cleaned.budgets, recurring: cleaned.recurring };
+    const nextProfAt = Number(cleaned.meta.profileUpdatedAt) || lProfAt || Date.now();
+    const needPushProf = !remoteProfRow || nextProfAt > rProfAt
+      || (nextProfAt === rProfAt && profileContentString(nextProfContent) !== profileContentString(rProf.payload || {}));
+    const profRowToUpsert = needPushProf ? {
+      user_id: userId,
+      payload: { categories: nextProfContent.categories, budgets: nextProfContent.budgets, recurring: nextProfContent.recurring, updatedAt: nextProfAt },
+      updated_at: nextProfAt
+    } : null;
+
+    // 5. 本地立即落盘（阻止本地 diff 再次改写时间戳）
+    syncApplying = true;
+    try {
+      state.version = cleaned.version;
+      state.categories = cleaned.categories;
+      state.records = cleaned.records;
+      state.tombstones = cleaned.tombstones;
+      state.budgets = cleaned.budgets;
+      state.recurring = cleaned.recurring;
+      state.meta = cleaned.meta;
+      saveState();
+    } finally {
+      syncApplying = false;
+    }
+    resetLocalSyncSnapshot();
+
+    return { cleaned, rowsToUpsert, profRowToUpsert, remoteAppliedCount };
+  }
+
+  // 执行一次完整同步：拉取 -> 双向合并落盘 -> 增量回传云端。支持重复排队与断网静默降级。
+  async function syncNow(opts) {
+    const silent = !!(opts && opts.silent);
+    if (!getSyncSession()) {
+      if (!silent) toast('请先在下方输入邮箱和密码登录', 'error');
+      renderSyncSettings();
+      return { ok: false, error: 'not_logged_in' };
+    }
+    if (syncInFlight) {
+      syncQueued = true;
+      return { ok: true, skipped: true };
+    }
+    if (navigator.onLine === false) {
+      setSyncStatus('warn', '离线模式', `当前设备离线：账单已保存在本机，恢复网络后将自动同步${lastSyncAt ? '（上次同步：' + new Date(lastSyncAt).toLocaleTimeString('zh-CN') + '）' : ''}`);
+      if (!silent) toast('当前处于离线状态，数据已保存在本机，联网后自动同步');
+      return { ok: false, error: 'offline' };
+    }
+
+    syncInFlight = true;
+    syncQueued = false;
+    setSyncStatus('busy', '同步中…', `正在与云端同步数据…（上次成功同步：${lastSyncAt ? new Date(lastSyncAt).toLocaleString('zh-CN') : '从未'}）`);
+    try {
+      const session = await ensureFreshToken(false);
+      if (!session) throw Object.assign(new Error('登录已过期，请重新登录'), { authExpired: true });
+      const [remoteRows, remoteProf] = await Promise.all([pullAllRemoteRecords(), pullRemoteProfile()]);
+      const merged = mergeCloudState(remoteRows, remoteProf, session.user.id);
+      await upsertBatch('ledger_records', merged.rowsToUpsert, 'user_id,id');
+      if (merged.profRowToUpsert) await upsertBatch('ledger_profile', [merged.profRowToUpsert], 'user_id');
+
+      lastSyncAt = Date.now();
+      setSyncStatus('ok', '已同步', `已同步 · 上次完成于 ${new Date(lastSyncAt).toLocaleTimeString('zh-CN')} · 本机共 ${state.records.length} 笔账单${merged.profRowToUpsert ? '（分类/预算/周期已同步）' : ''}`);
+      refreshAfterCloudMerge();
+      if (!silent) toast(`同步完成！本机共 ${state.records.length} 笔账单，向云端推送 ${merged.rowsToUpsert.length} 项更新`, 'success');
+      return { ok: true, total: state.records.length, pushed: merged.rowsToUpsert.length, remoteApplied: merged.remoteAppliedCount };
+    } catch (err) {
+      const msg = (err && err.message) ? err.message : '同步失败，请稍后重试';
+      if (err && err.authExpired) {
+        setSyncStatus('err', '需重新登录', msg + '（本机数据不受影响）');
+        if (!silent) toast(msg, 'error');
+      } else {
+        setSyncStatus('err', '待重试', `${msg}${lastSyncAt ? '（上次成功同步：' + new Date(lastSyncAt).toLocaleTimeString('zh-CN') + '）' : '（本机数据已保存，不会丢失）'}`);
+        if (!silent) toast(msg, 'error');
+      }
+      renderSyncSettings();
+      return { ok: false, error: msg };
+    } finally {
+      syncInFlight = false;
+      renderSyncSettings();
+      if (syncQueued && getSyncSession() && isAutoSyncEnabled()) {
+        syncQueued = false;
+        clearTimeout(syncDebounceTimer);
+        syncDebounceTimer = setTimeout(() => syncNow({ silent: true }), 2000);
+      }
+    }
+  }
+
+  function setSyncStatus(kind, badgeText, detail) {
+    syncStatusKind = kind;
+    syncStatusText = badgeText;
+    syncStatusDetail = detail;
+    renderSyncSettings();
+  }
+
+  // 合并后刷新界面，同时避免打断用户正在设置页输入框里打字
+  function refreshAfterCloudMerge() {
+    renderSummaryCards();
+    if (state.page === 'dashboard' || state.page === 'bills' || state.page === 'stats') {
+      renderPage(state.page);
+    } else if (state.page === 'settings') {
+      const active = document.activeElement;
+      const editingSettingsInput = active && document.getElementById('page-settings').contains(active) && /^(INPUT|SELECT|TEXTAREA)$/.test(active.tagName);
+      if (!editingSettingsInput) renderSettings();
+      else document.getElementById('storageInfo').textContent = `${state.records.length} 笔账单 · ${state.categories.length} 个分类`;
+    }
+  }
+
+  // 本地每次 saveState 后触发：若已登录且开启自动同步，2.5 秒防抖后自动推/拉
+  function onLocalDataSaved() {
+    if (syncApplying || !isAutoSyncEnabled() || !getSyncSession()) return;
+    clearTimeout(syncDebounceTimer);
+    syncDebounceTimer = setTimeout(() => { syncNow({ silent: true }); }, 2500);
+  }
+
+  async function loginWithPassword(email, password) {
+    const data = await sbAuthFetch('token?grant_type=password', { email, password });
+    if (!data.access_token) throw new Error('登录失败：未获取到访问令牌');
+    localStorage.setItem(SYNC_EMAIL_KEY, email);
+    saveSyncSession(data);
+    return getSyncSession();
+  }
+
+  async function signupWithPassword(email, password) {
+    const data = await sbAuthFetch('signup', { email, password });
+    const userObj = data.user || data;
+    const token = data.access_token || (data.session && data.session.access_token) || null;
+    if (userObj && Array.isArray(userObj.identities) && userObj.identities.length === 0) {
+      return { status: 'exists' };
+    }
+    if (token) {
+      data.access_token = token;
+      data.user = userObj;
+      localStorage.setItem(SYNC_EMAIL_KEY, email);
+      saveSyncSession(data);
+      return { status: 'logged_in' };
+    }
+    return { status: 'need_confirm' };
+  }
+
+  function setAuthButtonsBusy(busy) {
+    syncAuthBusy = busy;
+    const bl = document.getElementById('btnSyncLogin');
+    const bs = document.getElementById('btnSyncSignup');
+    if (bl) { bl.disabled = busy; bl.style.opacity = busy ? '0.6' : ''; }
+    if (bs) { bs.disabled = busy; bs.style.opacity = busy ? '0.6' : ''; }
+  }
+
+  function showAuthHint(msg) {
+    const el = document.getElementById('syncAuthHint');
+    if (!el) return;
+    el.innerHTML = msg;
+    el.style.display = msg ? 'block' : 'none';
+  }
+
+  async function handleSyncLoginClick() {
+    if (syncAuthBusy) return;
+    const email = document.getElementById('syncEmailInput').value.trim();
+    const password = document.getElementById('syncPasswordInput').value;
+    if (!email || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { toast('请输入有效的邮箱地址', 'error'); return; }
+    if (!password) { toast('请输入密码', 'error'); return; }
+    setAuthButtonsBusy(true);
+    setSyncStatus('busy', '登录中…', '正在验证账号…');
+    try {
+      await loginWithPassword(email, password);
+      document.getElementById('syncPasswordInput').value = '';
+      showAuthHint('');
+      renderSyncSettings();
+      const r = await syncNow({ silent: true });
+      if (r.ok) toast(`登录成功，已完成云端同步（本机共 ${state.records.length} 笔账单）`, 'success');
+      else toast('已登录，云端同步稍后自动重试：' + (r.error || ''), r.error === 'offline' ? undefined : 'error');
+    } catch (e) {
+      setSyncStatus('err', '未登录', e.message);
+      toast(e.message, 'error');
+    } finally {
+      setAuthButtonsBusy(false);
+      renderSyncSettings();
+    }
+  }
+
+  async function handleSyncSignupClick() {
+    if (syncAuthBusy) return;
+    const email = document.getElementById('syncEmailInput').value.trim();
+    const password = document.getElementById('syncPasswordInput').value;
+    if (!email || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { toast('请输入有效的邮箱地址', 'error'); return; }
+    if (!password || password.length < 6) { toast('密码长度至少 6 位', 'error'); return; }
+    setAuthButtonsBusy(true);
+    setSyncStatus('busy', '注册中…', '正在创建 Supabase 账号…');
+    try {
+      const r = await signupWithPassword(email, password);
+      if (r.status === 'logged_in') {
+        document.getElementById('syncPasswordInput').value = '';
+        showAuthHint('');
+        renderSyncSettings();
+        await syncNow({ silent: true });
+        toast('注册并登录成功！现在去另一台设备用同一邮箱登录即可互通数据', 'success');
+      } else if (r.status === 'exists') {
+        setSyncStatus('idle', '未登录', `邮箱 ${email} 已有注册记录（或刚提交注册待确认）。请直接点击「登录并同步」。`);
+        showAuthHint('该邮箱已有注册记录，请直接点击上方「登录并同步」。如果是刚注册还没收到确认邮件，请检查邮箱的垃圾邮件文件夹。');
+        toast('该邮箱可能已注册，请直接登录', 'error');
+      } else {
+        setSyncStatus('idle', '待邮箱验证', `已为 ${email} 提交注册，请先完成邮箱验证后再登录。`);
+        showAuthHint(`<strong>注册申请已提交！</strong><br>1. 请前往邮箱（含垃圾邮件文件夹）查找 Supabase 发来的确认邮件并点击里面的链接。<br>2. 若点链接后浏览器跳转到 localhost 显示「无法访问此网站」，<strong>不用担心</strong>，服务端此时已经完成邮箱验证。<br>3. 回到本页保持密码不变，直接点击「登录并同步」即可开始使用。`);
+        toast('注册申请已提交，请查收验证邮件');
+      }
+    } catch (e) {
+      setSyncStatus('err', '注册未成功', e.message);
+      toast(e.message, 'error');
+    } finally {
+      setAuthButtonsBusy(false);
+      renderSyncSettings();
+    }
+  }
+
+  async function handleSyncLogoutClick() {
+    const s = getSyncSession();
+    try {
+      if (s) {
+        const cfg = getSyncConfig();
+        await fetch(cfg.url + '/auth/v1/logout', {
+          method: 'POST',
+          headers: { apikey: cfg.anonKey, Authorization: 'Bearer ' + s.access_token }
+        }).catch(() => {});
+      }
+    } catch (e) {}
+    clearSyncSession();
+    lastSyncAt = 0;
+    syncStatusKind = 'idle';
+    syncStatusText = '未登录';
+    syncStatusDetail = '已退出云端账号，本机账单数据仍完整保留。再次登录可恢复自动同步。';
+    showAuthHint('');
+    renderSyncSettings();
+    toast('已退出云端同步，本机数据保留在本机');
+  }
+
+  // 渲染同步卡片各状态（不覆盖用户正在输入的邮箱、密码、URL）
+  function renderSyncSettings() {
+    const badge = document.getElementById('syncBadge');
+    const box = document.getElementById('syncStatusBox');
+    if (!badge || !box) return;
+    const session = getSyncSession();
+    const cfg = getSyncConfig();
+
+    badge.textContent = session ? (syncStatusKind === 'ok' ? '已同步' : syncStatusKind === 'busy' ? '同步中…' : syncStatusText === '未登录' ? '已登录' : syncStatusText) : syncStatusText;
+    badge.style.background = syncStatusKind === 'err' ? 'var(--expense-soft)' : syncStatusKind === 'ok' ? 'rgba(16,185,129,.15)' : 'var(--primary-soft)';
+    badge.style.color = syncStatusKind === 'err' ? 'var(--expense)' : syncStatusKind === 'ok' ? 'var(--income)' : 'var(--link)';
+
+    box.className = 'sync-status-box' + (syncStatusKind === 'err' ? ' err' : syncStatusKind === 'ok' ? ' ok' : '');
+    const detail = syncStatusDetail || (session ? `已登录账号：${session.user.email || ''}` : '尚未开启云端同步。本机数据正常保存，可在下方登录后开始多设备互通。');
+    box.innerHTML = (session ? `<div style="margin-bottom:4px;">当前账号：<strong>${escapeHtml(session.user.email || '')}</strong>（自动同步：${isAutoSyncEnabled() ? '已开启' : '已暂停'}）</div>` : '')
+      + `<div>${escapeHtml(detail)}</div>`
+      + `<div style="margin-top:4px;font-size:12px;color:var(--text-secondary);">云端项目：${escapeHtml(cfg.url)}</div>`;
+
+    document.getElementById('syncAuthBox').style.display = session ? 'none' : 'block';
+    document.getElementById('syncAccountBox').style.display = session ? 'block' : 'none';
+    document.getElementById('syncAutoToggle').checked = isAutoSyncEnabled();
+
+    const emailEl = document.getElementById('syncEmailInput');
+    if (emailEl && !emailEl.value) emailEl.value = localStorage.getItem(SYNC_EMAIL_KEY) || (session && session.user && session.user.email) || '';
+    const urlEl = document.getElementById('syncUrlInput');
+    const keyEl = document.getElementById('syncKeyInput');
+    if (urlEl && document.activeElement !== urlEl) urlEl.value = cfg.url;
+    if (keyEl && document.activeElement !== keyEl) keyEl.value = cfg.anonKey;
+  }
+
+  function initSync() {
+    resetLocalSyncSnapshot();
+    document.getElementById('btnSyncLogin').onclick = handleSyncLoginClick;
+    document.getElementById('btnSyncSignup').onclick = handleSyncSignupClick;
+    document.getElementById('btnSyncNow').onclick = () => syncNow({ silent: false });
+    document.getElementById('btnSyncLogout').onclick = handleSyncLogoutClick;
+    document.getElementById('syncPasswordInput').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); handleSyncLoginClick(); } };
+    document.getElementById('syncEmailInput').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); handleSyncLoginClick(); } };
+    document.getElementById('syncAutoToggle').onchange = e => {
+      localStorage.setItem(SYNC_AUTO_KEY, e.target.checked ? '1' : '0');
+      renderSyncSettings();
+      if (e.target.checked && getSyncSession()) syncNow({ silent: true });
+    };
+    const onCfgChange = () => {
+      saveSyncConfig(document.getElementById('syncUrlInput').value, document.getElementById('syncKeyInput').value);
+      renderSyncSettings();
+      toast('同步服务器设置已保存', 'success');
+    };
+    document.getElementById('syncUrlInput').addEventListener('change', onCfgChange);
+    document.getElementById('syncKeyInput').addEventListener('change', onCfgChange);
+
+    window.addEventListener('online', () => {
+      if (getSyncSession()) {
+        setSyncStatus('busy', '网络已恢复', '网络连接已恢复，正在自动同步本机离线期间的变更…');
+        setTimeout(() => syncNow({ silent: true }), 800);
+      }
+    });
+    window.addEventListener('offline', () => {
+      if (getSyncSession()) setSyncStatus('warn', '离线已记账', '当前网络已断开：可继续正常记账，所有数据保存在本机，联网后自动同步。');
+    });
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden && getSyncSession() && isAutoSyncEnabled() && Date.now() - lastSyncAt > 20000) syncNow({ silent: true });
+    });
+    setInterval(() => {
+      if (!document.hidden && getSyncSession() && isAutoSyncEnabled() && navigator.onLine !== false) syncNow({ silent: true });
+    }, 30000);
+
+    renderSyncSettings();
+    if (getSyncSession()) {
+      setSyncStatus('busy', '自动同步中', '检测到本机已保存登录状态，正在自动同步…');
+      setTimeout(() => { syncNow({ silent: true }); }, 1200);
+    }
+    // 暴露调试与测试接口
+    window.__ledgerSync = {
+      syncNow,
+      login: loginWithPassword,
+      signup: signupWithPassword,
+      logout: handleSyncLogoutClick,
+      getSession: getSyncSession,
+      getStatus: () => ({ kind: syncStatusKind, text: syncStatusText, detail: syncStatusDetail, lastSyncAt, inFlight: syncInFlight }),
+      getState: () => state,
+      saveState: () => { saveState(); }
+    };
+  }
+
   /* ==================== 事件绑定与初始化 ==================== */
   function bindEvents() {
     document.querySelectorAll('.nav-item[data-page]').forEach(btn => {
@@ -3789,6 +4609,7 @@ self.addEventListener('fetch', event => {
     syncResponsiveLayout();
     renderSummaryCards();
     switchPage('dashboard');
+    initSync();
     if (recGenerated > 0) toast('周期记账已自动补记 ' + recGenerated + ' 笔固定支出', 'success');
   }
 
