@@ -1221,6 +1221,9 @@
     .budget-set-row { gap: 10px; flex-wrap: wrap; }
     .budget-set-row input { flex: 1 1 110px; min-width: 0; width: auto !important; }
     .rec-item { align-items: flex-start; }
+    #notifyAutoCard .pwa-actions .btn { width: 100%; flex: 1 1 100% !important; min-height: 44px; }
+    .notify-pending-item .field { width: 100% !important; flex: 1 1 100% !important; }
+    .notify-pending-item .btn { min-height: 44px; flex: 1; }
 
     /* 触屏要求：可点目标 >=44x44、相邻间距 >=8px、输入字号 >=16px、:active 反馈 */
     .btn { min-height: 44px; padding: 9px 14px; }
@@ -2011,6 +2014,27 @@
             <div id="recurringList"></div>
           </div>
 
+          <div class="card settings-wide" id="notifyAutoCard">
+            <h2 class="card-title">
+              <span style="display:inline-flex;align-items:center;gap:8px;"><span class="prose-ico">${icon('wallet')}</span><span>付款通知自动记账</span></span>
+              <span class="pwa-status" id="notifyEnvBadge">检测中</span>
+            </h2>
+            <div class="sync-status-box" id="notifyStatusBox"></div>
+            <div class="pwa-actions" style="display:flex;flex-wrap:wrap;gap:10px;">
+              <button type="button" class="btn btn-primary" id="btnNotifyToggle" style="flex:1 1 200px;">开启自动记账</button>
+              <button type="button" class="btn" id="btnNotifyPerm" style="flex:1 1 200px;">去开启通知读取权限</button>
+              <button type="button" class="btn" id="btnNotifySim" style="flex:1 1 200px;">测试通知解析</button>
+            </div>
+            <p id="notifyPermRow" style="font-size:12.5px;color:var(--text-secondary);margin:10px 0 0;"></p>
+            <p style="font-size:12.5px;line-height:1.75;color:var(--text-secondary);margin:6px 0 0;">
+              支持来源：<strong>微信支付（微信 App）</strong>与<strong>支付宝</strong>的收付款、转账、退款到账通知。开启后手机即使锁屏或退出账本，系统也会在本机暂存付款通知（最多 200 条）；打开账本时高置信通知自动入账并智能归类到「餐饮 / 交通 / 购物 / 居住」等分类（离线可用，联网后随云同步同步到其它设备）。含验证码、待付款、签约、支付失败等无关通知会自动过滤；多金额或方向不明确的信息会放入下方待确认列表由你核对。通知原文仅保存在手机本机，不写入账本、不上传服务器。
+            </p>
+            <div id="notifyPendingWrap" hidden style="margin-top:16px;">
+              <h3 style="margin:0 0 10px;font-size:14.5px;">待确认的付款通知（<span id="notifyPendingCount">0</span>）</h3>
+              <div id="notifyPendingList"></div>
+            </div>
+          </div>
+
           <div class="card settings-wide">
             <h2 class="card-title"><span>离线与安装</span><span class="pwa-status" id="pwaStatusBadge">正在缓存</span></h2>
             <p style="font-size:13.5px;line-height:1.8;color:var(--text-secondary);margin:0 0 14px;">
@@ -2253,7 +2277,7 @@
 <!-- 内联 Service Worker 源码（与 sw.js 同步，用于回退注册） -->
 <script type="text/plain" id="swCode">
 // Service Worker：缓存核心静态资源，实现断网离线打开
-const CACHE_NAME = 'personal-ledger-v11';
+const CACHE_NAME = 'personal-ledger-v12';
 const CORE_ASSETS = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png'];
 
 self.addEventListener('install', event => {
@@ -3947,6 +3971,7 @@ self.addEventListener('fetch', event => {
     renderRecurringSettings();
     syncThemeSwitch();
     renderSyncSettings();
+    renderNotifyAutoCard();
   }
 
   function addCategory() {
@@ -5393,10 +5418,520 @@ self.addEventListener('fetch', event => {
     refreshAboutIfVisible();
   }
 
+  /* ==================== 付款通知自动记账（安卓原生桥 + 本地解析） ==================== */
+  const NOTIFY_ENABLE_KEY = 'ledger_notify_auto_enabled_v1';
+  const NOTIFY_SEEN_KEY = 'ledger_notify_auto_seen_v1';
+  const NOTIFY_PENDING_KEY = 'ledger_notify_auto_pending_v1';
+  const NOTIFY_MAX_PENDING = 50;
+  let notifyPulling = false;
+  let notifyCardBound = false;
+
+  function isNativeNotifyEnv() {
+    try { return !!(window.AndroidApp && typeof window.AndroidApp.getPendingPayments === 'function'); } catch (e) { return false; }
+  }
+
+  function isNotifyAutoEnabled() {
+    try { return localStorage.getItem(NOTIFY_ENABLE_KEY) === '1'; } catch (e) { return false; }
+  }
+
+  function getNotifySeenSet() {
+    try {
+      const arr = JSON.parse(localStorage.getItem(NOTIFY_SEEN_KEY) || '[]');
+      return new Set(Array.isArray(arr) ? arr : []);
+    } catch (e) { return new Set(); }
+  }
+  function saveNotifySeenSet(set) {
+    try {
+      const arr = Array.from(set).slice(-400);
+      localStorage.setItem(NOTIFY_SEEN_KEY, JSON.stringify(arr));
+    } catch (e) {}
+  }
+
+  function getNotifyPendingList() {
+    try {
+      const arr = JSON.parse(localStorage.getItem(NOTIFY_PENDING_KEY) || '[]');
+      return Array.isArray(arr) ? arr : [];
+    } catch (e) { return []; }
+  }
+  function saveNotifyPendingList(list) {
+    try { localStorage.setItem(NOTIFY_PENDING_KEY, JSON.stringify(list.slice(0, NOTIFY_MAX_PENDING))); } catch (e) {}
+  }
+
+  // 解析方向关键词打分：强特征（支付成功/收款到账等）权重高，普通单字权重低
+  const NOTIFY_INCOME_STRONG = ['收款到账', '收款成功', '到账通知', '收款金额', '到账金额', '向你转账', '转账给你', '向你付款', '已收钱', '收款助手', '零钱到账', '退款成功', '退款到账', '退款金额', '已退款', '退款至', '退款到'];
+  const NOTIFY_EXPENSE_STRONG = ['支付成功', '付款成功', '成功支付', '成功付款', '支付金额', '付款金额', '消费金额', '实付金额', '消费成功', '扣款成功', '已付款', '已支付', '支付凭证', '扣款凭证', '消费提醒', '付款凭证'];
+  const NOTIFY_REJECT_RE = /(验证码|登录提醒|新设备登录|修改登录密码|修改支付密码|找回密码|支付密码已|开通免密|免密支付已|免密支付签约|扣款协议签约|签约成功|授权成功|待付款|待支付|尚未支付|支付失败|支付超时|订单已取消|取消支付)/;
+
+  function normNotifyText(s) {
+    return String(s == null ? '' : s)
+      .replace(/ /g, ' ').replace(/￥/g, '¥')
+      .replace(/：/g, ':').replace(/，/g, ',')
+      .replace(/[ \t]+/g, ' ')
+      .replace(/\n\s*\n+/g, '\n')
+      .trim();
+  }
+
+  // 分类关键词规则：按账单文本/商户猜测最贴近的已有分类
+  const NOTIFY_CAT_RULES = [
+    { names: ['餐饮'], kw: ['餐饮', '美食', '外卖', '咖啡', '奶茶', '火锅', '烧烤', '小吃', '面馆', '肯德基', '麦当劳', '星巴克', '瑞幸', '蜜雪', '必胜客', '汉堡', '餐厅', '饭店', '餐', '饭'] },
+    { names: ['交通'], kw: ['地铁', '公交', '打车', '滴滴', '出租', '网约车', '高铁', '火车', '12306', '机票', '航空', '机场', '加油', '停车', '高速', '单车', '骑行', '出行'] },
+    { names: ['居住'], kw: ['房租', '租金', '物业', '水费', '电费', '燃气', '宽带', '供暖'] },
+    { names: ['医疗'], kw: ['医院', '药房', '药店', '医药', '诊所', '门诊', '挂号', '体检', '口腔', '医疗'] },
+    { names: ['教育'], kw: ['书店', '图书', '课程', '培训', '学费', '学校', '教育', '考试', '教材'] },
+    { names: ['娱乐'], kw: ['电影', '影院', '游戏', '电竞', 'ktv', 'KTV', '演出', '门票', '景区', '旅游', '会员', '视频', '音乐', '娱乐'] },
+    { names: ['购物'], kw: ['超市', '便利店', '淘宝', '天猫', '京东', '拼多多', '商城', '商场', '购物', '百货', '便利', '旗舰店', '服饰', '服装', '日用品', '商店'] },
+    { names: ['工资', '兼职', '理财'], type: 'income', kw: ['工资', '薪资', '薪水', '兼职', '稿费', '奖金'] }
+  ];
+
+  function guessCategoryForNotify(type, merchant, text) {
+    const all = state.categories.filter(c => c.type === type);
+    if (!all.length) return '';
+    const hayMerchant = (merchant || '').toLowerCase();
+    const hayAll = ((merchant || '') + ' ' + (text || '')).toLowerCase();
+    for (const rule of NOTIFY_CAT_RULES) {
+      const hit = rule.kw.some(k => hayMerchant.includes(k.toLowerCase())) ? 2 : (rule.kw.some(k => hayAll.includes(k.toLowerCase())) ? 1 : 0);
+      if (!hit) continue;
+      if (rule.type && rule.type !== type) continue;
+      const found = all.find(c => rule.names.some(n => c.name === n || c.name.includes(n)));
+      if (found) return found.id;
+    }
+    const other = all.find(c => c.name === '其他' || c.name === '其它');
+    return (other || all[0]).id;
+  }
+
+  // 解析单条原生通知（纯函数，不修改账本）：输出类型、金额分、日期、商户/备注、建议分类与置信度
+  function parsePaymentNotification(raw) {
+    const r = raw || {};
+    const isWx = r.pkg === 'com.tencent.mm';
+    const isAli = r.pkg === 'com.eg.android.AlipayGphone';
+    const sourceApp = isWx ? '微信' : isAli ? '支付宝' : '支付';
+    const rawText = ((r.title || '') + '\n' + (r.body || '')).trim();
+    const text = normNotifyText(rawText);
+
+    const postTime = Number(r.postTime);
+    const date = (Number.isFinite(postTime) && postTime > 0) ? toLocalDateStr(new Date(postTime)) : todayStr();
+
+    if (!text || NOTIFY_REJECT_RE.test(text)) {
+      return { ok: false, ignored: true, type: null, cents: 0, date, note: '', merchant: '', sourceApp, confidence: 'low', reason: '非付款/收款成交通知（如验证码、待付款或签约提醒）' };
+    }
+
+    // 1. 方向判定
+    let incScore = 0, expScore = 0, incStrong = 0, expStrong = 0;
+    NOTIFY_INCOME_STRONG.forEach(k => { const m = text.match(new RegExp(k, 'g')); if (m) { incScore += m.length * 3; incStrong += m.length; } });
+    NOTIFY_EXPENSE_STRONG.forEach(k => { const m = text.match(new RegExp(k, 'g')); if (m) { expScore += m.length * 3; expStrong += m.length; } });
+    const wxPayFromUser = text.match(/你向[^\n,。]{1,25}(?:付款|支付|转账)/g);
+    const fromUserToOther = text.match(/向[^\n,。]{1,20}(?:付款|支付)/g);
+    if (wxPayFromUser || fromUserToOther) { expScore += 3; expStrong++; }
+    const transferToMe = text.match(/[^\n,。]{1,20}向你(?:转账|付款)/g);
+    if (transferToMe) { incScore += 4; incStrong++; }
+    if (!expStrong) { const m = text.match(/支付|付款|消费|扣款/g); if (m) expScore += m.length; }
+    if (!incStrong) { const m = text.match(/收款|到账|退款/g); if (m) incScore += m.length; }
+
+    let type = null;
+    if (incScore > expScore) type = 'income';
+    else if (expScore > incScore) type = 'expense';
+    else if (expStrong > incStrong && expStrong > 0) type = 'expense';
+    else if (/支付凭证|付款凭证/.test(text)) type = 'expense';
+
+    // 2. 金额提取（分，整数；先剔除「满X元减Y元」「优惠X元」干扰）
+    const cleanedAmtText = text.replace(/(满|立减|已减|优惠|减免|抵扣|红包抵扣)\s*\d+(?:\.\d{1,2})?\s*元/g, ' ');
+    const toCentsSafe = s => { const p = parseAmountToCents(s); return p && p.cents > 0 ? p.cents : null; };
+    const collect = re => {
+      const out = [];
+      let m;
+      while ((m = re.exec(cleanedAmtText)) !== null) {
+        const c = toCentsSafe(m[1]);
+        if (c && !out.includes(c)) out.push(c);
+      }
+      return out;
+    };
+    const payLabeled = collect(/(?:实付(?:金额)?|支付金额|付款金额|消费金额|扣款金额|支出金额)\s*:?\s*(?:人民币)?\s*[¥]?\s*(\d+(?:\.\d{1,2})?)/g);
+    const genLabeled = collect(/(?:实收(?:金额)?|收款金额|到账金额|退款金额|交易金额|转账金额|金额)\s*:?\s*(?:人民币)?\s*[¥]?\s*(\d+(?:\.\d{1,2})?)/g);
+    const symAmounts = collect(/[¥]\s*(\d+(?:\.\d{1,2})?)/g);
+    const yuanAmounts = collect(/(\d+(?:\.\d{1,2})?)\s*(?:元|块钱|块)/g);
+
+    // 带冒号的结构化字段（如「支付金额:」「实付:」）可信度最高；自由文本出现多个不同金额则交人工确认
+    const topExplicit = collect(/(?:实付(?:金额)?|实收(?:金额)?)\s*:\s*(?:人民币)?\s*[¥]?\s*(\d+(?:\.\d{1,2})?)/g);
+    const structuredLabel = collect(/(?:实付(?:金额)?|实收(?:金额)?|支付金额|付款金额|消费金额|收款金额|到账金额|退款金额|交易金额|金额)\s*:\s*(?:人民币)?\s*[¥]?\s*(\d+(?:\.\d{1,2})?)/g);
+    const allUnique = Array.from(new Set([...payLabeled, ...genLabeled, ...symAmounts, ...yuanAmounts]));
+    const fallbackCents = (payLabeled[0] || genLabeled[0] || symAmounts[0] || yuanAmounts[0] || 0);
+    let cents = 0, amountAmbiguous = false, hasAmountCandidate = false;
+    if (topExplicit.length === 1) { cents = topExplicit[0]; hasAmountCandidate = true; }
+    else if (structuredLabel.length === 1) { cents = structuredLabel[0]; hasAmountCandidate = true; }
+    else { cents = fallbackCents; hasAmountCandidate = allUnique.length > 0; amountAmbiguous = allUnique.length > 1; }
+
+    // 3. 商户/说明提取
+    const merchantPatterns = [
+      /商户(?:全称|名称|简称)?\s*:\s*([^,\n。;]{2,40})/,
+      /(?:收款方|收款人|付款商品|商品说明|交易对方)\s*:\s*([^,\n。;]{2,40})/,
+      /你向([^\n,。]{2,30})(?:付款|支付|转账)/,
+      /向([^\s,。:]{2,25})(?:付款|支付|转账)/,
+      /在([^\n,。]{2,25})(?:消费|支付|购物)/,
+      /给([^\s,。]{2,20})转账/
+    ];
+    let merchant = '';
+    for (const re of merchantPatterns) {
+      const m = text.match(re);
+      if (!m) continue;
+      let cand = m[1].replace(/^(?:商户|商家)\s*/, '').trim();
+      if (/(?:金额|成功|付款|消费|支付)/.test(cand)) {
+        const cut = cand.replace(/(?:金额|付款成功|支付成功|消费|付款|支付|成功).*$/,'').trim();
+        if (cut.length >= 2) cand = cut; else continue;
+      }
+      if (/^\d+$/.test(cand) || cand === '微信支付' || cand === '支付宝') continue;
+      if (cand.length >= 2) { merchant = cand.slice(0, 40); break; }
+    }
+
+    const ok = !!(type && cents > 0);
+    const confidence = (ok && !amountAmbiguous) ? 'high' : 'low';
+    const note = merchant || (sourceApp + (type === 'income' ? '收款' : '消费'));
+    const reason = !type ? '无法确定收入或支出方向，请手动选择'
+      : !hasAmountCandidate ? '未能识别出金额，请手动填写'
+      : amountAmbiguous ? '通知中出现多个金额，请核对后确认'
+      : '';
+    return {
+      ok,
+      type: type || 'expense',
+      cents,
+      date,
+      note,
+      merchant,
+      sourceApp,
+      categoryId: type ? guessCategoryForNotify(type, merchant, text) : '',
+      confidence,
+      reason
+    };
+  }
+
+  function makeNotifyFingerprint(raw, parsed) {
+    const bucket = Math.floor((Number(raw.postTime) || Date.now()) / 120000); // 2 分钟窗口去重
+    const s = (raw.pkg || '') + '|' + bucket + '|' + (parsed.cents || 0) + '|' + (parsed.merchant || raw.title || '');
+    let h = 5381;
+    for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) >>> 0;
+    return (raw.sbnKey ? raw.sbnKey + '|' : '') + h.toString(36);
+  }
+
+  function bookParsedNotifyItem(parsed) {
+    const type = parsed.type === 'income' ? 'income' : 'expense';
+    const cents = Number(parsed.cents);
+    const date = parsed.date;
+    if (!Number.isInteger(cents) || cents <= 0 || !isValidDateStr(date) || date > todayStr()) {
+      return { ok: false, error: '金额需大于 0 且日期不晚于今天' };
+    }
+    const cat = getCategoryById(parsed.categoryId) && getCategoryById(parsed.categoryId).type === type
+      ? getCategoryById(parsed.categoryId)
+      : state.categories.find(c => c.type === type);
+    if (!cat) return { ok: false, error: '请先添加对应收支类型的分类' };
+    const rec = {
+      id: uid('r'),
+      type,
+      amount: cents,
+      categoryId: cat.id,
+      date,
+      note: String(parsed.note || getCategoryName({ categoryId: cat.id }) || cat.name).trim().slice(0, 100),
+      createdAt: Date.now(),
+      updatedAt: Date.now()
+    };
+    state.records.push(rec);
+    saveState();
+    return { ok: true, rec, cat };
+  }
+
+  // 处理一批原生通知：高置信且已开启自动入账 → 直接入账；其余 → 待确认队列（绝不静默丢失）
+  function ingestNotifyItems(items, opts) {
+    const options = opts || {};
+    const autoOn = options.forceAuto === true ? true : options.forceAuto === false ? false : isNotifyAutoEnabled();
+    const seen = getNotifySeenSet();
+    const pending = getNotifyPendingList();
+    const pendingKeys = new Set(pending.map(p => p.key));
+    let booked = 0, queued = 0, skipped = 0;
+    const bookedItems = [];
+
+    for (const raw of (Array.isArray(items) ? items : [])) {
+      if (!raw) continue;
+      const parsed = parsePaymentNotification(raw);
+      const fp = makeNotifyFingerprint(raw, parsed);
+      if (parsed.ignored) { seen.add(fp); skipped++; continue; }
+      if (seen.has(fp) || pendingKeys.has(fp)) { skipped++; continue; }
+      seen.add(fp);
+      if (autoOn && parsed.ok && parsed.confidence === 'high' && parsed.date <= todayStr()) {
+        const res = bookParsedNotifyItem(parsed);
+        if (res.ok) { booked++; bookedItems.push(res); continue; }
+      }
+      // 无法自动入账的（待确认/多金额/关闭自动入账时）进入待确认列表
+      pending.unshift({ key: fp, raw: { pkg: raw.pkg || '', postTime: Number(raw.postTime) || Date.now(), title: String(raw.title || '').slice(0, 120), body: String(raw.body || '').slice(0, 500) }, parsed, addedAt: Date.now() });
+      pendingKeys.add(fp);
+      queued++;
+    }
+
+    saveNotifySeenSet(seen);
+    saveNotifyPendingList(pending);
+    if (booked > 0) refreshAll();
+    renderNotifyAutoCard();
+    if (!options.silent && booked > 0) {
+      const first = bookedItems[0];
+      const tail = booked > 1 ? '等共 ' + booked + ' 笔' : '';
+      toast('已自动记账：' + (first.rec.type === 'income' ? '+' : '-') + '¥' + formatMoney(first.rec.amount) + '（' + first.cat.name + '）' + (tail ? ' 等共 ' + booked + ' 笔' : ''), 'success');
+    }
+    return { booked, queued, skipped };
+  }
+
+  function pullNativeNotifyInbox() {
+    if (notifyPulling || !isNativeNotifyEnv()) return { booked: 0, queued: 0, skipped: 0 };
+    notifyPulling = true;
+    try {
+      const rawJson = window.AndroidApp.getPendingPayments();
+      let items = [];
+      try { items = JSON.parse(rawJson || '[]'); } catch (e) { items = []; }
+      if (!Array.isArray(items)) items = [];
+      const res = ingestNotifyItems(items, { silent: false });
+      if (items.length) {
+        const ids = items.map(x => x && x.id).filter(Boolean);
+        try { window.AndroidApp.ackPayments(JSON.stringify(ids)); } catch (e) {}
+      }
+      renderNotifyAutoCard();
+      return res;
+    } catch (e) {
+      console.warn('拉取通知收件箱失败：', e);
+      return { booked: 0, queued: 0, skipped: 0 };
+    } finally {
+      notifyPulling = false;
+    }
+  }
+
+  function renderNotifyPendingList() {
+    const wrap = document.getElementById('notifyPendingWrap');
+    const listEl = document.getElementById('notifyPendingList');
+    const cntEl = document.getElementById('notifyPendingCount');
+    if (!wrap || !listEl) return;
+    const pending = getNotifyPendingList();
+    wrap.hidden = pending.length === 0;
+    if (cntEl) cntEl.textContent = String(pending.length);
+    if (!pending.length) { listEl.innerHTML = ''; return; }
+
+    listEl.innerHTML = pending.map((item, idx) => {
+      const p = item.parsed || parsePaymentNotification(item.raw || {});
+      const type = p.type === 'income' ? 'income' : 'expense';
+      const cats = state.categories.filter(c => c.type === type);
+      const catId = cats.some(c => c.id === p.categoryId) ? p.categoryId : (cats[0] ? cats[0].id : '');
+      const rawSummary = ((item.raw && item.raw.title) || '') + ((item.raw && item.raw.body) ? ' · ' + String(item.raw.body).replace(/\s+/g, ' ').slice(0, 70) : '');
+      const amtStr = p.cents > 0 ? (p.cents / 100).toFixed(2) : '';
+      return `<div class="rec-item notify-pending-item" data-notify-idx="${idx}" style="align-items:flex-start;flex-direction:column;">
+        <div style="display:flex;justify-content:space-between;gap:10px;width:100%;flex-wrap:wrap;">
+          <strong style="font-size:13.5px;">${escapeHtml(rawSummary.slice(0, 90) || '支付通知')}</strong>
+          <span class="sub num" style="font-size:12px;color:var(--text-secondary);">${escapeHtml(p.date || '')} · ${escapeHtml(p.sourceApp || '支付')}</span>
+        </div>
+        <div style="font-size:12px;color:var(--warning);margin:4px 0 8px;">${escapeHtml(p.reason || '未自动入账，请确认后入账')}</div>
+        <div class="notify-pending-fields" style="display:flex;flex-wrap:wrap;gap:10px;width:100%;align-items:flex-end;">
+          <div class="field" style="width:120px;"><label>金额（元）</label><input type="text" inputmode="decimal" class="notify-amt" value="${amtStr}" placeholder="0.00"></div>
+          <div class="field" style="width:100px;"><label>类型</label><select class="notify-type"><option value="expense"${type === 'expense' ? ' selected' : ''}>支出</option><option value="income"${type === 'income' ? ' selected' : ''}>收入</option></select></div>
+          <div class="field" style="flex:1 1 140px;min-width:120px;"><label>分类</label><select class="notify-cat">${cats.map(c => `<option value="${escapeHtml(c.id)}"${c.id === catId ? ' selected' : ''}>${escapeHtml(c.name)}</option>`).join('')}</select></div>
+          <div class="field" style="width:155px;"><label>日期</label><input type="date" class="notify-date" value="${escapeHtml(p.date || todayStr())}" max="${todayStr()}"></div>
+          <div class="field" style="flex:1 1 160px;min-width:140px;"><label>备注</label><input type="text" class="notify-note" maxlength="100" value="${escapeHtml(p.note || '')}" placeholder="商户/备注"></div>
+        </div>
+        <div class="field-error notify-err" style="margin-top:6px;"></div>
+        <div style="display:flex;gap:10px;margin-top:6px;">
+          <button type="button" class="btn btn-primary btn-sm" data-notify-book="${idx}">确认入账</button>
+          <button type="button" class="btn btn-sm" data-notify-ignore="${idx}">忽略</button>
+        </div>
+      </div>`;
+    }).join('');
+  }
+
+  function renderNotifyAutoCard() {
+    const envBadge = document.getElementById('notifyEnvBadge');
+    const statusBox = document.getElementById('notifyStatusBox');
+    const permBtn = document.getElementById('btnNotifyPerm');
+    const toggleBtn = document.getElementById('btnNotifyToggle');
+    if (!envBadge || !statusBox || !permBtn || !toggleBtn) return;
+
+    const nativeEnv = isNativeNotifyEnv();
+    const enabled = nativeEnv ? (function() { try { return !!window.AndroidApp.getNotifyCaptureEnabled() && isNotifyAutoEnabled(); } catch (e) { return false; } })() : isNotifyAutoEnabled();
+    let permOn = false;
+    if (nativeEnv) {
+      try { permOn = !!window.AndroidApp.isNotificationListenerEnabled(); } catch (e) { permOn = false; }
+    }
+
+    envBadge.textContent = nativeEnv ? (permOn ? '权限已开启' : '安卓 APP 内') : '网页端模式';
+    permBtn.disabled = !nativeEnv;
+    toggleBtn.disabled = !nativeEnv;
+    toggleBtn.textContent = enabled ? '关闭自动记账' : '开启自动记账';
+    toggleBtn.classList.toggle('btn-primary', !enabled);
+
+    if (!nativeEnv) {
+      statusBox.classList.remove('ok', 'err');
+      statusBox.innerHTML = '<strong>当前为网页/浏览器模式：</strong>浏览器安全沙箱不允许网页直接读取微信或支付宝的通知。请安装并使用安卓 APP（个人记账.apk），在设置中开启下方自动记账并授予「通知读取」权限后，即可在付款后自动记录。下方「测试通知解析」可随时预览识别与入账效果。';
+    } else if (!permOn) {
+      statusBox.classList.remove('ok');
+      statusBox.classList.add('err');
+      statusBox.innerHTML = '<strong>通知读取权限未开启</strong>：点击「开启自动记账」或下方「去开启通知读取权限」，在系统「通知使用权 / 通知访问权限」列表中找到「个人记账」并打开开关，之后即可读取微信支付和支付宝通知。';
+    } else if (enabled) {
+      statusBox.classList.remove('err');
+      statusBox.classList.add('ok');
+      statusBox.innerHTML = '<strong>自动记账运行中</strong>：正在监听微信支付与支付宝的付款/收款通知，金额与方向明确时直接入账并自动归类（离线也可记录，联网后自动云同步）；信息不完整的通知会放入下方待确认列表。';
+    } else {
+      statusBox.classList.remove('err', 'ok');
+      statusBox.innerHTML = '<strong>权限已开启，自动入账开关已关闭</strong>：新收到的付款通知不会自动写入账本，会暂存在下方「待确认」列表供你核对后手动入账。';
+    }
+
+    const permRow = document.getElementById('notifyPermRow');
+    if (permRow) permRow.textContent = '系统通知读取权限：' + (nativeEnv ? (permOn ? '已开启' : '未开启') : '仅安卓 APP 支持');
+    renderNotifyPendingList();
+  }
+
+  function setNotifyAutoEnabled(on) {
+    const enabled = !!on;
+    try { localStorage.setItem(NOTIFY_ENABLE_KEY, enabled ? '1' : '0'); } catch (e) {}
+    if (isNativeNotifyEnv()) {
+      try { window.AndroidApp.setNotifyCaptureEnabled(enabled); } catch (e) {}
+    }
+    renderNotifyAutoCard();
+  }
+
+  function openNotifySimModal() {
+    const samples = [
+      { label: '微信支付成功（餐饮 ¥32.50）', raw: { pkg: 'com.tencent.mm', postTime: Date.now(), title: '微信支付凭证', body: '支付金额: ¥32.50\n商户全称: 麦当劳餐厅(人民广场店)\n支付方式: 零钱' } },
+      { label: '支付宝付款成功（交通 ¥18.00）', raw: { pkg: 'com.eg.android.AlipayGphone', postTime: Date.now(), title: '支付宝', body: '你已成功付款 18.00元\n商品说明: 高德打车订单\n支付方式: 花呗' } },
+      { label: '微信收款到账（收入 ¥200.00）', raw: { pkg: 'com.tencent.mm', postTime: Date.now(), title: '微信收款助手', body: '收款到账通知\n收款金额: ¥200.00\n来自: 张三转账' } },
+      { label: '多金额待确认示例（需人工核对）', raw: { pkg: 'com.eg.android.AlipayGphone', postTime: Date.now(), title: '交易提醒', body: '你有一笔消费，金额 58.00元，优惠后金额 45.00元，商户: 某超市' } }
+    ];
+    openModal(`
+      <h3>测试通知解析与入账</h3>
+      <p class="modal-desc">模拟一条微信/支付宝通知，使用与自动记账完全相同的解析规则。确认预览无误后再写入账本。</p>
+      <div class="field" style="margin-bottom:12px;">
+        <label for="notifySimSelect">选择示例通知</label>
+        <select id="notifySimSelect">${samples.map((s, i) => `<option value="${i}">${escapeHtml(s.label)}</option>`).join('')}</select>
+      </div>
+      <div id="notifySimPreview" class="sync-status-box" style="font-size:13px;line-height:1.8;"></div>
+      <div class="modal-actions">
+        <button type="button" class="btn" id="notifySimCancel">关闭</button>
+        <button type="button" class="btn btn-primary" id="notifySimBook">按解析结果入账</button>
+      </div>
+    `);
+    const sel = document.getElementById('notifySimSelect');
+    const preview = document.getElementById('notifySimPreview');
+    const bookBtn = document.getElementById('notifySimBook');
+    let currentParsed = null;
+    const updatePreview = () => {
+      const p = parsePaymentNotification(samples[Number(sel.value) || 0].raw);
+      currentParsed = p;
+      const cat = p.categoryId ? getCategoryById(p.categoryId) : null;
+      const autoOk = p.ok && p.confidence === 'high';
+      preview.innerHTML = `
+        <div>收支方向：<strong>${p.type === 'income' ? '收入' : '支出'}</strong></div>
+        <div>识别金额：<strong class="num">${p.cents > 0 ? '¥' + formatMoney(p.cents) : '未识别'}</strong></div>
+        <div>自动归类：${cat ? escapeHtml(cat.name) : '未匹配'}</div>
+        <div>日期 / 备注：${escapeHtml(p.date)} · ${escapeHtml(p.note || '—')}</div>
+        <div>判断结果：${autoOk ? '<span style="color:var(--income);">信息明确，可直接入账</span>' : '<span style="color:var(--warning);">需人工确认（' + escapeHtml(p.reason) + '）</span>'}</div>`;
+      bookBtn.textContent = autoOk ? '确认入账' : (p.cents > 0 ? '按此金额确认入账' : '无法直接入账');
+      bookBtn.disabled = !p.cents || p.cents <= 0;
+    };
+    sel.onchange = updatePreview;
+    updatePreview();
+    document.getElementById('notifySimCancel').onclick = closeModal;
+    bookBtn.onclick = () => {
+      if (!currentParsed) return;
+      const res = bookParsedNotifyItem(currentParsed);
+      if (!res.ok) { toast(res.error || '入账失败', 'error'); return; }
+      closeModal();
+      refreshAll();
+      toast('已记入一笔' + (res.rec.type === 'income' ? '收入' : '支出') + ' ¥' + formatMoney(res.rec.amount) + '（' + res.cat.name + '）', 'success');
+    };
+  }
+
+  function initNotifyAuto() {
+    if (notifyCardBound) return;
+    const permBtn = document.getElementById('btnNotifyPerm');
+    const toggleBtn = document.getElementById('btnNotifyToggle');
+    const simBtn = document.getElementById('btnNotifySim');
+    const listEl = document.getElementById('notifyPendingList');
+    if (!permBtn || !toggleBtn || !listEl) return;
+    notifyCardBound = true;
+
+    permBtn.onclick = () => {
+      if (!isNativeNotifyEnv()) { toast('请在安卓 APP 内使用此功能', 'error'); return; }
+      try { window.AndroidApp.openNotificationSettings(); } catch (e) { toast('无法打开系统通知设置', 'error'); }
+    };
+    toggleBtn.onclick = () => {
+      if (!isNativeNotifyEnv()) { toast('自动抓取需在安卓安装包内开启', 'error'); return; }
+      const next = !(isNotifyAutoEnabled() && (function() { try { return !!window.AndroidApp.getNotifyCaptureEnabled(); } catch (e) { return false; } })());
+      setNotifyAutoEnabled(next);
+      if (next) {
+        let permOn = false;
+        try { permOn = !!window.AndroidApp.isNotificationListenerEnabled(); } catch (e) {}
+        if (!permOn) {
+          toast('已开启记账功能，请在系统页面允许「个人记账」读取通知', 'info');
+          try { window.AndroidApp.openNotificationSettings(); } catch (e) {}
+        } else {
+          toast('已开启付款通知自动记账', 'success');
+          pullNativeNotifyInbox();
+        }
+      } else {
+        toast('已关闭付款通知自动抓取');
+      }
+    };
+    if (simBtn) simBtn.onclick = openNotifySimModal;
+
+    // 待确认列表内：切换收支类型时联动分类下拉
+    listEl.addEventListener('change', e => {
+      const row = e.target && e.target.closest ? e.target.closest('[data-notify-idx]') : null;
+      if (!row) return;
+      if (e.target.classList.contains('notify-type')) {
+        const type = e.target.value;
+        fillCategorySelect(row.querySelector('.notify-cat'), type);
+      }
+    });
+
+    listEl.addEventListener('click', e => {
+      const t = e.target && e.target.closest ? e.target.closest('button') : null;
+      if (!t) return;
+      const pending = getNotifyPendingList();
+      if (t.hasAttribute('data-notify-ignore')) {
+        const idx = Number(t.getAttribute('data-notify-ignore'));
+        if (!pending[idx]) return;
+        pending.splice(idx, 1);
+        saveNotifyPendingList(pending);
+        renderNotifyPendingList();
+        toast('已忽略该条通知');
+        return;
+      }
+      if (t.hasAttribute('data-notify-book')) {
+        const idx = Number(t.getAttribute('data-notify-book'));
+        const row = listEl.querySelector(`[data-notify-idx="${idx}"]`);
+        if (!row || !pending[idx]) return;
+        const errEl = row.querySelector('.notify-err');
+        const amtRaw = row.querySelector('.notify-amt').value;
+        const type = row.querySelector('.notify-type').value;
+        const catId = row.querySelector('.notify-cat').value;
+        const date = row.querySelector('.notify-date').value;
+        const note = row.querySelector('.notify-note').value.trim();
+        const p = parseAmountToCents(amtRaw);
+        if (p.error) { errEl.textContent = p.error; row.querySelector('.notify-amt').classList.add('invalid'); return; }
+        if (!isValidDateStr(date) || date > todayStr()) { errEl.textContent = '请选择不晚于今天的有效日期'; row.querySelector('.notify-date').classList.add('invalid'); return; }
+        const res = bookParsedNotifyItem({ type, cents: p.cents, date, categoryId: catId, note });
+        if (!res.ok) { errEl.textContent = res.error || '入账失败'; return; }
+        pending.splice(idx, 1);
+        saveNotifyPendingList(pending);
+        refreshAll();
+        renderNotifyPendingList();
+        toast('已确认入账 ¥' + formatMoney(p.cents), 'success');
+      }
+    });
+
+    window.ledgerOnNativeNotifyInbox = () => { pullNativeNotifyInbox(); };
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) { pullNativeNotifyInbox(); renderNotifyAutoCard(); }
+    });
+    renderNotifyAutoCard();
+    // 启动时尝试拉取一次未消费的离线收件箱
+    setTimeout(() => { try { pullNativeNotifyInbox(); } catch (e) {} }, 1200);
+  }
+
   function initSync() {
     resetLocalSyncSnapshot();
     initAuthScreenEvents();
     initAboutEvents();
+    initNotifyAuto();
     document.getElementById('btnSyncNow').onclick = () => syncNow({ silent: false });
     document.getElementById('btnSyncLogout').onclick = handleSyncLogoutClick;
     document.getElementById('syncAutoToggle').onchange = e => {
@@ -5434,6 +5969,14 @@ self.addEventListener('fetch', event => {
       setTimeout(() => { syncNow({ silent: true }); }, 1200);
     }
     // 暴露调试与测试接口
+    window.__notifyAuto = {
+      parse: parsePaymentNotification,
+      ingest: ingestNotifyItems,
+      pull: pullNativeNotifyInbox,
+      render: renderNotifyAutoCard,
+      isEnabled: isNotifyAutoEnabled,
+      setEnabled: setNotifyAutoEnabled
+    };
     window.__ledgerSync = {
       syncNow,
       login: loginWithPassword,
