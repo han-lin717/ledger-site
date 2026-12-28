@@ -1,5 +1,5 @@
 // Service Worker：预缓存核心资源 + 网络优先（失败回退缓存），支持子路径部署与断网离线打开
-const CACHE_NAME = 'personal-ledger-v9';
+const CACHE_NAME = 'personal-ledger-v10';
 const CORE_ASSETS = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png'];
 
 self.addEventListener('install', event => {
