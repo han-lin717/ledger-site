@@ -1486,6 +1486,147 @@
     .page.anim-enter, .page.anim-enter .card, .modal, .modal-mask.show .modal, .modal-mask.sheet-mode .modal { animation: none !important; }
     .ripple-ink, .fx-particle, .fx-float { display: none !important; }
   }
+
+  /* ========== 独立登录 / 注册界面（首次打开弹出，整屏覆盖） ========== */
+  #btnMobileAuthHeader { display: none; }
+  body.auth-open { overflow: hidden; }
+  .auth-screen {
+    position: fixed;
+    inset: 0;
+    z-index: 90;
+    background: var(--bg);
+    color: var(--text);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+  }
+  .auth-topbar {
+    max-width: 1040px;
+    margin: 0 auto;
+    padding: 18px 20px 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .auth-top-note { font-size: 12.5px; color: var(--text-secondary); }
+  .auth-body {
+    min-height: calc(100vh - 72px);
+    min-height: calc(100dvh - 72px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px 14px 36px;
+  }
+  .auth-card {
+    width: 100%;
+    max-width: 420px;
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 28px 26px 24px;
+    box-shadow: var(--shadow-lg);
+  }
+  .auth-brand {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 8px;
+    margin-bottom: 20px;
+  }
+  .auth-brand-badge {
+    width: 48px;
+    height: 48px;
+    border-radius: 13px;
+    background: var(--primary);
+    color: #ffffff;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 2px;
+  }
+  .auth-brand-badge .ui-icon { width: 26px; height: 26px; }
+  .auth-brand h2 { margin: 0; font-size: 21px; font-weight: 700; }
+  .auth-brand p { margin: 0; font-size: 13px; color: var(--text-secondary); line-height: 1.6; }
+  .auth-mode-tabs {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+    background: var(--surface-3);
+    border-radius: 10px;
+    padding: 4px;
+    margin-bottom: 22px;
+  }
+  .auth-mode-tabs button {
+    min-height: 44px;
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    border-radius: 8px;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .auth-mode-tabs button.active {
+    background: var(--card-bg);
+    color: var(--link);
+    box-shadow: 0 1px 3px rgba(0,0,0,.12);
+  }
+  .auth-card .field { margin-bottom: 14px; }
+  .auth-card .field input { min-height: 44px; font-size: 15px; }
+  .pwd-input-row { display: flex; gap: 8px; align-items: stretch; }
+  .pwd-input-row input { flex: 1; min-width: 0; }
+  .pwd-toggle-btn { flex: none; padding: 8px 12px; min-height: 44px; }
+  .auth-notice {
+    border-radius: 10px;
+    padding: 11px 13px;
+    font-size: 12.5px;
+    line-height: 1.75;
+    margin: 4px 0 14px;
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    color: var(--text);
+    word-break: break-word;
+  }
+  .auth-notice.ok { background: var(--income-soft); border-color: var(--income); color: var(--text); }
+  .auth-notice.error { background: var(--expense-soft); border-color: var(--danger-border); color: var(--text); }
+  .auth-submit { width: 100%; min-height: 46px; font-size: 15px; margin-top: 2px; }
+  .auth-divider {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: var(--text-secondary);
+    font-size: 12px;
+    margin: 16px 0 12px;
+  }
+  .auth-divider::before, .auth-divider::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+  .auth-skip { width: 100%; min-height: 46px; font-size: 14px; }
+  .auth-skip-sub { text-align: center; font-size: 12px; color: var(--text-secondary); margin: 10px 0 0; line-height: 1.6; }
+  #btnHeaderAuth.header-auth-btn { display: inline-flex; align-items: center; gap: 6px; }
+  @media (max-width: 767px) {
+    .auth-topbar { padding: 12px 12px 0; }
+    .auth-top-note { display: none; }
+    .auth-body { padding: 14px 14px calc(28px + env(safe-area-inset-bottom, 0px)); align-items: flex-start; }
+    .auth-card { padding: 22px 18px 18px; border-radius: 14px; margin-top: 4px; }
+    .auth-card .field input { font-size: 16px !important; min-height: 46px; }
+    .auth-submit, .auth-skip { min-height: 48px; }
+    #btnMobileAuthHeader {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 44px;
+      height: 44px;
+      min-width: 44px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--input-bg);
+      color: var(--link);
+      margin-left: auto;
+      cursor: pointer;
+    }
+    #btnMobileAuthHeader[hidden] { display: none !important; }
+  }
 </style>
 </head>
 <body>
@@ -1528,6 +1669,8 @@
     <!-- 底部：超支提醒（按需显示）+ 设置入口 -->
     <div class="sidebar-bottom">
       <button type="button" class="budget-alert" id="sidebarBudgetAlert" hidden title="点击查看本月预算执行"></button>
+      <button type="button" class="nav-item" id="btnSidebarAuth" data-tip="登录 / 注册" title="登录或注册账号（同步账单到云端）"><svg class="ui-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+        <span>登录 / 注册</span></button>
       <button type="button" class="nav-item" data-page="settings" data-tip="设置" title="设置"><svg class="ui-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
         <span>设置</span></button>
     </div>
@@ -1540,6 +1683,7 @@
         <h1 id="pageTitle">主界面</h1>
         <div class="header-sub" id="pageSubtitle"></div>
       </div>
+      <button type="button" id="btnMobileAuthHeader" aria-label="注册 / 登录" title="注册 / 登录"><svg class="ui-icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></button>
       <button type="button" id="btnMobileSettings" aria-label="设置" title="设置"><svg class="ui-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
       <button type="button" class="btn btn-primary header-add-btn" id="btnHeaderAdd" title="快速记一笔（支持表达式金额）"><svg class="ui-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14"/></svg><span>记一笔</span></button>
     </header>
@@ -1743,21 +1887,13 @@
             <div class="sync-status-box" id="syncStatusBox">正在读取同步状态…</div>
 
             <div id="syncAuthBox">
-              <div class="sync-auth-grid">
-                <div class="field">
-                  <label for="syncEmailInput">邮箱</label>
-                  <input type="email" id="syncEmailInput" autocomplete="email" placeholder="输入常用邮箱" maxlength="120">
+              <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 18px;padding:14px 16px;border-radius:12px;background:var(--surface-2);border:1px solid var(--border);">
+                <div style="min-width:0;flex:1 1 220px;">
+                  <div style="font-weight:600;font-size:14px;margin-bottom:4px;">当前未登录，记账信息仅保存在本机</div>
+                  <div style="font-size:12.5px;color:var(--text-secondary);line-height:1.6;">点击右侧按钮进入登录界面，可注册新账号或登录已有账号，登录后自动合并本机账单并开始多设备同步。</div>
                 </div>
-                <div class="field">
-                  <label for="syncPasswordInput">密码</label>
-                  <input type="password" id="syncPasswordInput" autocomplete="current-password" placeholder="密码（至少 6 位）" maxlength="72">
-                </div>
+                <button type="button" class="btn btn-primary" id="btnOpenAuthPage" style="min-height:44px;padding:10px 22px;">注册 / 登录</button>
               </div>
-              <div class="sync-btn-row" style="margin-top:0;">
-                <button type="button" class="btn btn-primary" id="btnSyncLogin">登录并同步</button>
-                <button type="button" class="btn" id="btnSyncSignup">注册新账号</button>
-              </div>
-              <div class="sync-hint" id="syncAuthHint" style="display:none;"></div>
             </div>
 
             <div id="syncAccountBox" style="display:none;">
@@ -1786,8 +1922,8 @@
             </details>
 
             <ol class="sync-steps">
-              <li><strong>首次使用</strong>：在任一设备输入邮箱和密码点「注册新账号」；若提示需要邮箱验证，去邮箱点开确认链接（跳转 localhost 打不开页面不影响验证结果），再回来点「登录并同步」。</li>
-              <li><strong>其他设备接入</strong>：在另一台手机或电脑打开同一个网址，进入「设置 <span class="prose-ico"><svg class="ui-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></span> 云端同步」页，输入同一个邮箱和密码点「登录并同步」即可自动拉取全部数据。</li>
+              <li><strong>首次使用</strong>：点击上方「注册 / 登录」按钮打开独立登录页，切换到「注册」填写邮箱和密码；收到验证邮件后去邮箱（含垃圾邮件文件夹）点击确认链接（跳转 localhost 打不开页面不影响验证结果），再回到登录页点「登录」即可。</li>
+              <li><strong>其他设备接入</strong>：在另一台手机或电脑打开同一个网址，进入「设置 → 云端同步」点击「注册 / 登录」，输入同一个邮箱和密码登录即可自动拉取全部数据。</li>
               <li>离线或同步失败时不会丢失记账，所有修改都会留在本机，网络恢复或重新打开页面后自动重试。</li>
             </ol>
           </div>
@@ -1910,6 +2046,62 @@
 <!-- 手机端「记一笔」悬浮按钮 FAB（< 768px 显示） -->
 <button type="button" id="btnFabAdd" aria-label="记一笔"><svg class="ui-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14"/></svg><span>记一笔</span></button>
 
+<!-- 独立登录 / 注册界面（首次打开自动弹出，也可随时通过「注册 / 登录」按钮打开） -->
+<section id="authScreen" class="auth-screen" role="dialog" aria-modal="true" aria-labelledby="authHeading" hidden>
+  <div class="auth-topbar">
+    <button type="button" class="btn" id="btnAuthBack" aria-label="暂不登录并返回应用">暂不登录 · 返回</button>
+    <span class="auth-top-note">数据优先保存在本机，断网也能正常记账</span>
+  </div>
+  <div class="auth-body">
+    <div class="auth-card">
+      <div class="auth-brand">
+        <div class="auth-brand-badge"><svg class="ui-icon" viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg></div>
+        <h2>个人记账</h2>
+        <p>登录后可多设备自动同步账单、预算与分类设置</p>
+      </div>
+
+      <div class="auth-mode-tabs" role="tablist" aria-label="登录或注册">
+        <button type="button" role="tab" id="authTabLogin" data-mode="login" aria-selected="true" class="active">登录</button>
+        <button type="button" role="tab" id="authTabSignup" data-mode="signup" aria-selected="false">注册</button>
+      </div>
+
+      <div style="margin-bottom:14px;">
+        <h3 id="authHeading" style="margin:0 0 4px;font-size:18px;">登录账号</h3>
+        <p id="authSubText" style="margin:0;font-size:13px;color:var(--text-secondary);">使用已注册的邮箱和密码登录，自动同步云端账单</p>
+      </div>
+
+      <form id="authForm" novalidate>
+        <div class="field">
+          <label for="authEmailInput">邮箱</label>
+          <input type="email" id="authEmailInput" autocomplete="email" inputmode="email" placeholder="请输入常用邮箱（如 name@qq.com）" maxlength="120">
+          <div class="field-error" id="authEmailError"></div>
+        </div>
+        <div class="field">
+          <label for="authPasswordInput">密码</label>
+          <div class="pwd-input-row">
+            <input type="password" id="authPasswordInput" autocomplete="current-password" placeholder="至少 6 位密码" maxlength="72">
+            <button type="button" class="btn pwd-toggle-btn" id="btnAuthTogglePwd" aria-label="显示密码" aria-pressed="false">显示</button>
+          </div>
+          <div class="field-error" id="authPasswordError"></div>
+        </div>
+        <div class="field" id="authConfirmField" hidden>
+          <label for="authPassword2Input">确认密码</label>
+          <input type="password" id="authPassword2Input" autocomplete="new-password" placeholder="请再次输入相同密码" maxlength="72">
+          <div class="field-error" id="authPassword2Error"></div>
+        </div>
+
+        <div class="auth-notice" id="authNotice" role="alert" hidden></div>
+
+        <button type="submit" class="btn btn-primary auth-submit" id="btnAuthSubmit" disabled>登录</button>
+      </form>
+
+      <div class="auth-divider">或者</div>
+      <button type="button" class="btn auth-skip" id="btnAuthSkip">暂不登录，在本地保存记账信息</button>
+      <p class="auth-skip-sub">不登录也可完整使用记账功能，数据保存在本机浏览器中，之后可随时登录同步</p>
+    </div>
+  </div>
+</section>
+
 <!-- 通用弹窗容器 -->
 <div class="modal-mask" id="modalMask">
   <div class="modal" id="modalBox" role="dialog" aria-modal="true"></div>
@@ -1921,7 +2113,7 @@
 <!-- 内联 Service Worker 源码（与 sw.js 同步，用于回退注册） -->
 <script type="text/plain" id="swCode">
 // Service Worker：缓存核心静态资源，实现断网离线打开
-const CACHE_NAME = 'personal-ledger-v9';
+const CACHE_NAME = 'personal-ledger-v10';
 const CORE_ASSETS = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png'];
 
 self.addEventListener('install', event => {
@@ -2579,6 +2771,10 @@ self.addEventListener('fetch', event => {
   /* ==================== 页面切换 ==================== */
   function switchPage(page) {
     if (!PAGE_META[page]) return;
+    if (typeof isAuthScreenOpen === 'function' && isAuthScreenOpen() && page !== 'auth') {
+      // 从设置等按钮切回主界面时，若登录页开着且属于手动打开，保持现状；外部（如安卓返回键）切 dashboard 时收起登录页
+      if (page === 'dashboard' && typeof closeAuthScreen === 'function') closeAuthScreen({ markChoice: true });
+    }
     state.page = page;
     document.querySelectorAll('.nav-item[data-page]').forEach(btn => {
       btn.classList.toggle('active', btn.dataset.page === page);
@@ -4338,12 +4534,13 @@ self.addEventListener('fetch', event => {
     const low = msg.toLowerCase();
     if (low.includes('invalid login credentials')) return '邮箱或密码不正确，请检查后重试';
     if (low.includes('email not confirmed')) return '邮箱尚未验证：请先到邮箱点击确认邮件中的链接，再回来登录';
-    if (low.includes('user already registered') || low.includes('already been registered')) return '该邮箱已注册，请直接点击「登录并同步」';
+    if (low.includes('user already registered') || low.includes('already been registered')) return '该邮箱已注册，请切换到「登录」选项卡直接登录';
     if (low.includes('password should be at least')) return '密码太短，请设置至少 6 位密码';
     if (low.includes('unable to validate email') || low.includes('invalid format')) return '邮箱格式不正确，请检查输入';
     if (status === 429 || low.includes('rate limit')) return '请求过于频繁，请稍等一分钟再试';
     if (low.includes('failed to fetch') || low.includes('networkerror') || low.includes('network') || low.includes('fetch failed')) return '网络连接失败：数据已安全保存在本机，联网后会自动重试同步';
     if (low.includes('permission denied for table')) return '云端表权限未就绪：请联系项目管理员确认已执行授权 SQL';
+    if (low.includes('error sending') && low.includes('email')) return '验证邮件发送失败：请确认邮箱地址拼写正确且真实存在（不存在的邮箱会被邮件服务器拒收）';
     return msg ? (status ? `${msg}（${status}）` : msg) : `请求失败${status ? '（' + status + '）' : ''}，请稍后重试`;
   }
 
@@ -4639,7 +4836,7 @@ self.addEventListener('fetch', event => {
   async function syncNow(opts) {
     const silent = !!(opts && opts.silent);
     if (!getSyncSession()) {
-      if (!silent) toast('请先在下方输入邮箱和密码登录', 'error');
+      if (!silent) toast('请先点击「注册 / 登录」登录账号', 'error');
       renderSyncSettings();
       return { ok: false, error: 'not_logged_in' };
     }
@@ -4743,78 +4940,258 @@ self.addEventListener('fetch', event => {
     return { status: 'need_confirm' };
   }
 
-  function setAuthButtonsBusy(busy) {
-    syncAuthBusy = busy;
-    const bl = document.getElementById('btnSyncLogin');
-    const bs = document.getElementById('btnSyncSignup');
-    if (bl) { bl.disabled = busy; bl.style.opacity = busy ? '0.6' : ''; }
-    if (bs) { bs.disabled = busy; bs.style.opacity = busy ? '0.6' : ''; }
+  /* ==================== 独立登录 / 注册界面控制 ==================== */
+  const AUTH_ONBOARD_KEY = 'ledger_auth_onboarded_v1'; // 已做过首次选择（登录成功或选择本地模式），之后启动不再自动弹出
+  let authMode = 'login';           // 'login' | 'signup'
+  let authBusy = false;
+  let authFirstOpen = false;        // 当前是否为「首次打开自动弹出」
+  let authPrevFocus = null;         // 打开登录页前的焦点，关闭后恢复
+
+  function isAuthScreenOpen() {
+    const el = document.getElementById('authScreen');
+    return !!(el && !el.hidden);
   }
 
-  function showAuthHint(msg) {
-    const el = document.getElementById('syncAuthHint');
+  function setAuthNotice(msg, kind) {
+    const el = document.getElementById('authNotice');
     if (!el) return;
+    if (!msg) { el.hidden = true; el.innerHTML = ''; el.className = 'auth-notice'; return; }
+    el.className = 'auth-notice' + (kind ? ' ' + kind : '');
     el.innerHTML = msg;
-    el.style.display = msg ? 'block' : 'none';
+    el.hidden = false;
   }
 
-  async function handleSyncLoginClick() {
-    if (syncAuthBusy) return;
-    const email = document.getElementById('syncEmailInput').value.trim();
-    const password = document.getElementById('syncPasswordInput').value;
-    if (!email || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { toast('请输入有效的邮箱地址', 'error'); return; }
-    if (!password) { toast('请输入密码', 'error'); return; }
-    setAuthButtonsBusy(true);
-    setSyncStatus('busy', '登录中…', '正在验证账号…');
-    try {
-      await loginWithPassword(email, password);
-      document.getElementById('syncPasswordInput').value = '';
-      showAuthHint('');
-      renderSyncSettings();
-      const r = await syncNow({ silent: true });
-      if (r.ok) toast(`登录成功，已完成云端同步（本机共 ${state.records.length} 笔账单）`, 'success');
-      else toast('已登录，云端同步稍后自动重试：' + (r.error || ''), r.error === 'offline' ? undefined : 'error');
-    } catch (e) {
-      setSyncStatus('err', '未登录', e.message);
-      toast(e.message, 'error');
-    } finally {
-      setAuthButtonsBusy(false);
-      renderSyncSettings();
+  function validateAuthField(field, reveal) {
+    const emailEl = document.getElementById('authEmailInput');
+    const pwdEl = document.getElementById('authPasswordInput');
+    const pwd2El = document.getElementById('authPassword2Input');
+    let err = '';
+    if (field === 'email') {
+      const v = emailEl.value.trim();
+      if (!v) err = '请输入邮箱地址';
+      else if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v)) err = '邮箱格式不正确，请检查输入';
+      emailEl.classList.toggle('invalid', !!err);
+      emailEl.setAttribute('aria-invalid', err ? 'true' : 'false');
+      document.getElementById('authEmailError').textContent = reveal ? err : '';
+    } else if (field === 'password') {
+      const v = pwdEl.value;
+      if (!v) err = '请输入密码';
+      else if (v.length < 6) err = '密码长度至少 6 位';
+      pwdEl.classList.toggle('invalid', !!err);
+      pwdEl.setAttribute('aria-invalid', err ? 'true' : 'false');
+      document.getElementById('authPasswordError').textContent = reveal ? err : '';
+      // 密码改动时同步校验确认密码
+      if (authMode === 'signup' && (reveal || pwd2El.value)) validateAuthField('confirm', reveal);
+    } else if (field === 'confirm') {
+      const v = pwd2El.value;
+      if (authMode !== 'signup') err = '';
+      else if (!v) err = '请再次输入密码';
+      else if (v !== pwdEl.value) err = '两次输入的密码不一致';
+      pwd2El.classList.toggle('invalid', !!err);
+      pwd2El.setAttribute('aria-invalid', err ? 'true' : 'false');
+      document.getElementById('authPassword2Error').textContent = (reveal && authMode === 'signup') ? err : '';
     }
+    return !err;
   }
 
-  async function handleSyncSignupClick() {
-    if (syncAuthBusy) return;
-    const email = document.getElementById('syncEmailInput').value.trim();
-    const password = document.getElementById('syncPasswordInput').value;
-    if (!email || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { toast('请输入有效的邮箱地址', 'error'); return; }
-    if (!password || password.length < 6) { toast('密码长度至少 6 位', 'error'); return; }
-    setAuthButtonsBusy(true);
-    setSyncStatus('busy', '注册中…', '正在创建 Supabase 账号…');
+  // 纯状态判断：只读输入值决定是否可提交，不改动边框样式或错误文案
+  function isAuthInputValidNow() {
+    const ev = document.getElementById('authEmailInput').value.trim();
+    const pv = document.getElementById('authPasswordInput').value;
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(ev)) return false;
+    if (pv.length < 6) return false;
+    if (authMode === 'signup' && document.getElementById('authPassword2Input').value !== pv) return false;
+    return true;
+  }
+
+  function updateAuthSubmitState() {
+    const btn = document.getElementById('btnAuthSubmit');
+    if (!btn) return;
+    const ok = isAuthInputValidNow();
+    btn.disabled = authBusy || !ok;
+    btn.style.opacity = btn.disabled ? '0.6' : '';
+    btn.textContent = authBusy ? (authMode === 'login' ? '登录中…' : '注册中…') : (authMode === 'login' ? '登录' : '注册并登录');
+  }
+
+  function validateAuthAll() {
+    const a = validateAuthField('email', true);
+    const b = validateAuthField('password', true);
+    const c = authMode !== 'signup' || validateAuthField('confirm', true);
+    updateAuthSubmitState();
+    return a && b && c;
+  }
+
+  function setAuthMode(mode, opts) {
+    authMode = mode === 'signup' ? 'signup' : 'login';
+    const isLogin = authMode === 'login';
+    document.querySelectorAll('.auth-mode-tabs button').forEach(b => {
+      const active = b.dataset.mode === authMode;
+      b.classList.toggle('active', active);
+      b.setAttribute('aria-selected', active ? 'true' : 'false');
+    });
+    document.getElementById('authTabLogin').tabIndex = isLogin ? 0 : -1;
+    document.getElementById('authTabSignup').tabIndex = isLogin ? -1 : 0;
+    document.getElementById('authHeading').textContent = isLogin ? '登录账号' : '注册新账号';
+    document.getElementById('authSubText').textContent = isLogin ? '使用已注册的邮箱和密码登录，自动同步云端账单' : '注册后将收到邮箱验证邮件，完成验证后即可登录使用';
+    document.getElementById('authConfirmField').hidden = isLogin;
+    document.getElementById('authPasswordInput').setAttribute('autocomplete', isLogin ? 'current-password' : 'new-password');
+    if (!opts || !opts.keepNotice) setAuthNotice('', '');
+    // 切到注册时清空确认密码输入残留并刷新禁用状态
+    validateAuthField('email', false);
+    validateAuthField('password', false);
+    if (isLogin) { document.getElementById('authPassword2Input').classList.remove('invalid'); document.getElementById('authPassword2Error').textContent = ''; }
+    else validateAuthField('confirm', false);
+    updateAuthSubmitState();
+  }
+
+  function openAuthScreen(mode, opts) {
+    const el = document.getElementById('authScreen');
+    if (!el) return;
+    authFirstOpen = !!(opts && opts.firstOpen);
+    if (el.hidden) authPrevFocus = document.activeElement;
+    el.hidden = false;
+    document.body.classList.add('auth-open');
+    document.getElementById('btnAuthBack').textContent = authFirstOpen ? '暂不登录，先进本地' : '返回';
+    document.getElementById('authEmailInput').value = localStorage.getItem(SYNC_EMAIL_KEY) || '';
+    setAuthMode(mode || 'login');
+    setTimeout(() => {
+      const target = authFirstOpen ? document.getElementById('authTabLogin') : document.getElementById('authEmailInput');
+      if (target) target.focus({ preventScroll: true });
+    }, 30);
+  }
+
+  function markAuthOnboarded() {
+    try { localStorage.setItem(AUTH_ONBOARD_KEY, '1'); } catch (e) {}
+  }
+
+  function shouldAutoShowAuthOnStartup() {
+    if (getSyncSession()) return false;
+    try { return !localStorage.getItem(AUTH_ONBOARD_KEY); } catch (e) { return true; }
+  }
+
+  function closeAuthScreen(opts) {
+    const el = document.getElementById('authScreen');
+    if (!el || el.hidden) return;
+    el.hidden = true;
+    document.body.classList.remove('auth-open');
+    const passwordEl = document.getElementById('authPasswordInput');
+    const password2El = document.getElementById('authPassword2Input');
+    if (!getSyncSession()) { passwordEl.value = ''; password2El.value = ''; }
+    if (opts && opts.markChoice !== false) markAuthOnboarded();
+    renderSyncSettings();
+    if (authPrevFocus && document.contains(authPrevFocus) && typeof authPrevFocus.focus === 'function') {
+      try { authPrevFocus.focus({ preventScroll: true }); } catch (e) {}
+    }
+    authPrevFocus = null;
+    authFirstOpen = false;
+  }
+
+  function chooseLocalOnlyAndClose() {
+    markAuthOnboarded();
+    const hadChoice = authFirstOpen;
+    closeAuthScreen({ markChoice: true });
+    toast(hadChoice ? '已进入本地模式，记账信息仅保存在本机，之后可随时登录同步' : '已返回，数据继续保存在本机', 'success');
+  }
+
+  function setAuthBusy(busy) {
+    authBusy = busy;
+    document.getElementById('btnAuthSubmit').disabled = busy || document.getElementById('btnAuthSubmit').disabled;
+    document.getElementById('btnAuthSkip').disabled = busy;
+    document.getElementById('btnAuthBack').disabled = busy;
+    updateAuthSubmitState();
+  }
+
+  async function handleAuthSubmit() {
+    if (authBusy) return;
+    if (!validateAuthAll()) return;
+    const email = document.getElementById('authEmailInput').value.trim();
+    const password = document.getElementById('authPasswordInput').value;
+    setAuthBusy(true);
+    setAuthNotice(authMode === 'login' ? '正在验证账号，请稍候…' : '正在提交注册并发送验证邮件（约需 3–10 秒），请稍候…', '');
     try {
-      const r = await signupWithPassword(email, password);
-      if (r.status === 'logged_in') {
-        document.getElementById('syncPasswordInput').value = '';
-        showAuthHint('');
+      if (authMode === 'login') {
+        setSyncStatus('busy', '登录中…', '正在验证账号 ' + email + ' …');
+        await loginWithPassword(email, password);
+        markAuthOnboarded();
+        closeAuthScreen({ markChoice: true });
         renderSyncSettings();
-        await syncNow({ silent: true });
-        toast('注册并登录成功！现在去另一台设备用同一邮箱登录即可互通数据', 'success');
-      } else if (r.status === 'exists') {
-        setSyncStatus('idle', '未登录', `邮箱 ${email} 已有注册记录（或刚提交注册待确认）。请直接点击「登录并同步」。`);
-        showAuthHint('该邮箱已有注册记录，请直接点击上方「登录并同步」。如果是刚注册还没收到确认邮件，请检查邮箱的垃圾邮件文件夹。');
-        toast('该邮箱可能已注册，请直接登录', 'error');
+        const r = await syncNow({ silent: true });
+        if (r.ok) toast('登录成功，已完成云端同步（本机共 ' + state.records.length + ' 笔账单）', 'success');
+        else toast('已登录，云端同步将在联网后自动重试', r.error === 'offline' ? undefined : 'error');
       } else {
-        setSyncStatus('idle', '待邮箱验证', `已为 ${email} 提交注册，请先完成邮箱验证后再登录。`);
-        showAuthHint(`<strong>注册申请已提交！</strong><br>1. 请前往邮箱（含垃圾邮件文件夹）查找 Supabase 发来的确认邮件并点击里面的链接。<br>2. 若点链接后浏览器跳转到 localhost 显示「无法访问此网站」，<strong>不用担心</strong>，服务端此时已经完成邮箱验证。<br>3. 回到本页保持密码不变，直接点击「登录并同步」即可开始使用。`);
-        toast('注册申请已提交，请查收验证邮件');
+        setSyncStatus('busy', '注册中…', '正在为 ' + email + ' 创建账号…');
+        const r = await signupWithPassword(email, password);
+        if (r.status === 'logged_in') {
+          markAuthOnboarded();
+          closeAuthScreen({ markChoice: true });
+          renderSyncSettings();
+          await syncNow({ silent: true });
+          toast('注册并登录成功！现在去另一台设备用同一邮箱登录即可互通数据', 'success');
+        } else if (r.status === 'exists') {
+          setSyncStatus('idle', '未登录', '邮箱 ' + email + ' 已有注册记录。');
+          setAuthNotice('<strong>该邮箱可能已注册</strong><br>请切换到上方「登录」直接输入密码登录；如果是刚注册还没收到验证邮件，请先到邮箱的垃圾邮件文件夹查看确认邮件。', 'error');
+          toast('该邮箱可能已注册，请直接登录', 'error');
+        } else {
+          // 已开启自定义 SMTP 邮箱验证：发送真实确认邮件到邮箱
+          document.getElementById('authPasswordInput').value = password; // 保留密码方便验证后直接切登录
+          setAuthMode('login', { keepNotice: true });
+          document.getElementById('authPasswordInput').value = password;
+          document.getElementById('authEmailInput').value = email;
+          updateAuthSubmitState();
+          setAuthNotice(
+            '<strong>注册申请已提交，验证邮件已发送！</strong><br>' +
+            '收件邮箱：<strong>' + escapeHtml(email) + '</strong><br>' +
+            '1. 请前往邮箱查找主题为 <code>Confirm your email address</code> 的邮件并点击里面的确认链接；若收件箱没有，<strong>请务必查看「垃圾箱 / 垃圾邮件」</strong>（发件人可能显示为 QQ 邮箱地址）。<br>' +
+            '2. 点击链接后浏览器若跳转到 localhost 显示「无法访问此网站」，不用担心，服务端此时已经完成邮箱验证。<br>' +
+            '3. 回到本页，已为您切换回「登录」并保留邮箱与密码，<strong>点击「登录」即可开始使用</strong>。',
+            'ok'
+          );
+          toast('注册申请已提交，请查收邮箱验证邮件（留意垃圾箱）', 'success');
+        }
       }
     } catch (e) {
-      setSyncStatus('err', '注册未成功', e.message);
-      toast(e.message, 'error');
+      const msg = (e && e.message) ? e.message : '网络异常，请稍后重试';
+      setSyncStatus('err', '未登录', msg);
+      setAuthNotice('<strong>' + (authMode === 'login' ? '登录未成功' : '注册未成功') + '</strong>：' + escapeHtml(msg), 'error');
     } finally {
-      setAuthButtonsBusy(false);
+      setAuthBusy(false);
       renderSyncSettings();
     }
+  }
+
+  function initAuthScreenEvents() {
+    document.getElementById('authTabLogin').onclick = () => { if (!authBusy) setAuthMode('login'); };
+    document.getElementById('authTabSignup').onclick = () => { if (!authBusy) setAuthMode('signup'); };
+    document.getElementById('authEmailInput').addEventListener('input', () => { validateAuthField('email', true); updateAuthSubmitState(); });
+    document.getElementById('authPasswordInput').addEventListener('input', () => { validateAuthField('password', true); updateAuthSubmitState(); });
+    document.getElementById('authPassword2Input').addEventListener('input', () => { validateAuthField('confirm', true); updateAuthSubmitState(); });
+    document.getElementById('authEmailInput').addEventListener('blur', () => { validateAuthField('email', true); });
+    document.getElementById('authPasswordInput').addEventListener('blur', () => { validateAuthField('password', true); });
+    document.getElementById('btnAuthTogglePwd').onclick = () => {
+      const inp = document.getElementById('authPasswordInput');
+      const showing = inp.type === 'text';
+      inp.type = showing ? 'password' : 'text';
+      const btn = document.getElementById('btnAuthTogglePwd');
+      btn.textContent = showing ? '显示' : '隐藏';
+      btn.setAttribute('aria-pressed', showing ? 'false' : 'true');
+      btn.setAttribute('aria-label', showing ? '显示密码' : '隐藏密码');
+    };
+    document.getElementById('authForm').onsubmit = e => { e.preventDefault(); handleAuthSubmit(); };
+    document.getElementById('btnAuthSkip').onclick = chooseLocalOnlyAndClose;
+    document.getElementById('btnAuthBack').onclick = chooseLocalOnlyAndClose;
+
+    document.getElementById('btnOpenAuthPage').onclick = () => openAuthScreen('login', { firstOpen: false });
+    document.getElementById('btnSidebarAuth').onclick = () => openAuthScreen('login', { firstOpen: false });
+    document.getElementById('btnMobileAuthHeader').onclick = () => openAuthScreen('login', { firstOpen: false });
+
+    document.getElementById('authScreen').addEventListener('keydown', e => {
+      if (e.key !== 'Tab') return;
+      const focusables = Array.from(document.querySelectorAll('#authScreen button:not([disabled]):not([hidden]), #authScreen input')).filter(el => el.offsetParent !== null);
+      if (!focusables.length) return;
+      const first = focusables[0], last = focusables[focusables.length - 1];
+      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+    });
   }
 
   async function handleSyncLogoutClick() {
@@ -4833,7 +5210,7 @@ self.addEventListener('fetch', event => {
     syncStatusKind = 'idle';
     syncStatusText = '未登录';
     syncStatusDetail = '已退出云端账号，本机账单数据仍完整保留。再次登录可恢复自动同步。';
-    showAuthHint('');
+    markAuthOnboarded(); // 主动退出登录后保持本地模式，不强制每次打开都弹登录页
     renderSyncSettings();
     toast('已退出云端同步，本机数据保留在本机');
   }
@@ -4860,8 +5237,12 @@ self.addEventListener('fetch', event => {
     document.getElementById('syncAccountBox').style.display = session ? 'block' : 'none';
     document.getElementById('syncAutoToggle').checked = isAutoSyncEnabled();
 
-    const emailEl = document.getElementById('syncEmailInput');
-    if (emailEl && !emailEl.value) emailEl.value = localStorage.getItem(SYNC_EMAIL_KEY) || (session && session.user && session.user.email) || '';
+    const sbAuth = document.getElementById('btnSidebarAuth');
+    if (sbAuth) sbAuth.hidden = !!session;
+    const mAuth = document.getElementById('btnMobileAuthHeader');
+    if (mAuth) mAuth.hidden = !!session;
+    const openBtn = document.getElementById('btnOpenAuthPage');
+    if (openBtn) openBtn.style.display = session ? 'none' : '';
     const urlEl = document.getElementById('syncUrlInput');
     const keyEl = document.getElementById('syncKeyInput');
     if (urlEl && document.activeElement !== urlEl) urlEl.value = cfg.url;
@@ -4870,12 +5251,9 @@ self.addEventListener('fetch', event => {
 
   function initSync() {
     resetLocalSyncSnapshot();
-    document.getElementById('btnSyncLogin').onclick = handleSyncLoginClick;
-    document.getElementById('btnSyncSignup').onclick = handleSyncSignupClick;
+    initAuthScreenEvents();
     document.getElementById('btnSyncNow').onclick = () => syncNow({ silent: false });
     document.getElementById('btnSyncLogout').onclick = handleSyncLogoutClick;
-    document.getElementById('syncPasswordInput').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); handleSyncLoginClick(); } };
-    document.getElementById('syncEmailInput').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); handleSyncLoginClick(); } };
     document.getElementById('syncAutoToggle').onchange = e => {
       localStorage.setItem(SYNC_AUTO_KEY, e.target.checked ? '1' : '0');
       renderSyncSettings();
@@ -4916,6 +5294,10 @@ self.addEventListener('fetch', event => {
       login: loginWithPassword,
       signup: signupWithPassword,
       logout: handleSyncLogoutClick,
+      openAuth: (mode) => openAuthScreen(mode || 'login', { firstOpen: false }),
+      closeAuth: () => closeAuthScreen({ markChoice: true }),
+      isAuthOpen: isAuthScreenOpen,
+      getAuthMode: () => authMode,
       getSession: getSyncSession,
       getStatus: () => ({ kind: syncStatusKind, text: syncStatusText, detail: syncStatusDetail, lastSyncAt, inFlight: syncInFlight }),
       getState: () => state,
@@ -5181,6 +5563,7 @@ self.addEventListener('fetch', event => {
     });
     document.addEventListener('keydown', e => {
       if (e.key === 'Escape' && document.getElementById('modalMask').classList.contains('show')) closeModal();
+      else if (e.key === 'Escape' && isAuthScreenOpen() && !authBusy) chooseLocalOnlyAndClose();
     });
 
     // 窗口尺寸 / 横竖屏切换：同步跨断点布局、图表按 DPR 重绘、明细表格与卡片切换
@@ -5238,6 +5621,7 @@ self.addEventListener('fetch', event => {
     renderSummaryCards();
     switchPage('dashboard');
     initSync();
+    if (shouldAutoShowAuthOnStartup()) openAuthScreen('login', { firstOpen: true });
     if (recGenerated > 0) toast('周期记账已自动补记 ' + recGenerated + ' 笔固定支出', 'success');
   }
 
