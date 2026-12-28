@@ -2016,21 +2016,53 @@
 
           <div class="card settings-wide" id="notifyAutoCard">
             <h2 class="card-title">
-              <span style="display:inline-flex;align-items:center;gap:8px;"><span class="prose-ico">${icon('wallet')}</span><span>付款通知自动记账</span></span>
+              <span style="display:inline-flex;align-items:center;gap:8px;"><span class="prose-ico">${icon('wallet')}</span><span>付款自动记录</span></span>
               <span class="pwa-status" id="notifyEnvBadge">检测中</span>
             </h2>
-            <div class="sync-status-box" id="notifyStatusBox"></div>
-            <div class="pwa-actions" style="display:flex;flex-wrap:wrap;gap:10px;">
-              <button type="button" class="btn btn-primary" id="btnNotifyToggle" style="flex:1 1 200px;">开启自动记账</button>
-              <button type="button" class="btn" id="btnNotifyPerm" style="flex:1 1 200px;">去开启通知读取权限</button>
-              <button type="button" class="btn" id="btnNotifySim" style="flex:1 1 200px;">测试通知解析</button>
+            <p style="font-size:13px;line-height:1.75;color:var(--text-secondary);margin:-4px 0 14px;">
+              采用<strong>「通知监听 + 页面识别」双通道</strong>：通知监听抓后台/锁屏收到的推送；页面识别抓你<strong>主动扫码付款、出示付款码被扣款、收款到账</strong>时屏幕上的「支付成功 / 收款到账 / 账单详情」页面，解决主动付款不弹系统通知抓不到的问题。
+            </p>
+
+            <div style="background:var(--surface-2);border:1px solid var(--border-soft);border-radius:10px;padding:13px 14px;margin-bottom:14px;">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+                <strong style="font-size:14px;">方式一：系统通知监听</strong>
+                <span style="font-size:12px;color:var(--text-secondary);">适合后台收款提醒</span>
+              </div>
+              <div class="sync-status-box" id="notifyStatusBox"></div>
+              <div class="pwa-actions" style="display:flex;flex-wrap:wrap;gap:10px;">
+                <button type="button" class="btn btn-primary" id="btnNotifyToggle" style="flex:1 1 200px;">开启通知自动记账</button>
+                <button type="button" class="btn" id="btnNotifyPerm" style="flex:1 1 200px;">去开启通知读取权限</button>
+              </div>
+              <p id="notifyPermRow" style="font-size:12.5px;color:var(--text-secondary);margin:10px 0 0;"></p>
             </div>
-            <p id="notifyPermRow" style="font-size:12.5px;color:var(--text-secondary);margin:10px 0 0;"></p>
-            <p style="font-size:12.5px;line-height:1.75;color:var(--text-secondary);margin:6px 0 0;">
-              支持来源：<strong>微信支付（微信 App）</strong>与<strong>支付宝</strong>的收付款、转账、退款到账通知。开启后手机即使锁屏或退出账本，系统也会在本机暂存付款通知（最多 200 条）；打开账本时高置信通知自动入账并智能归类到「餐饮 / 交通 / 购物 / 居住」等分类（离线可用，联网后随云同步同步到其它设备）。含验证码、待付款、签约、支付失败等无关通知会自动过滤；多金额或方向不明确的信息会放入下方待确认列表由你核对。通知原文仅保存在手机本机，不写入账本、不上传服务器。
+
+            <div style="background:var(--surface-2);border:1px solid var(--border-soft);border-radius:10px;padding:13px 14px;">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+                <strong style="font-size:14px;">方式二：主动收付款页面识别（无障碍）</strong>
+                <span class="pwa-status" id="a11yEnvBadge">检测中</span>
+              </div>
+              <div class="sync-status-box" id="a11yStatusBox"></div>
+              <div class="pwa-actions" style="display:flex;flex-wrap:wrap;gap:10px;">
+                <button type="button" class="btn btn-primary" id="btnA11yToggle" style="flex:1 1 200px;">开启页面识别</button>
+                <button type="button" class="btn" id="btnA11yPerm" style="flex:1 1 200px;">去开启无障碍权限</button>
+              </div>
+              <p style="font-size:12.5px;line-height:1.75;color:var(--text-secondary);margin:10px 0 0;" id="a11yHintRow">
+                开启后，当微信/支付宝弹出<strong>「支付成功 / 付款成功」</strong>页、<strong>「收款到账 / 已收款」</strong>页，或你主动打开<strong>「账单详情」</strong>页时，自动读取屏幕上的金额、商户与收支方向写入账本。只读取微信与支付宝的这几类结果页，<strong>聊天、朋友圈、输密码页均不读取</strong>；识别在本地离线完成，联网登录后随账本云同步。
+              </p>
+              <details style="margin-top:10px;font-size:12.5px;color:var(--text-secondary);line-height:1.75;">
+                <summary style="cursor:pointer;padding:6px 0;min-height:32px;">无障碍开关是灰色点不动（提示「受限制的设置」）怎么办？</summary>
+                <div style="padding:4px 0 6px;">安卓 13 / 14 对非应用商店安装的 APK 会限制无障碍权限：请打开系统<strong>「设置 → 应用管理 → 个人记账」</strong>，点右上角「⋮」（部分手机为长按桌面图标进「应用信息」），选择<strong>「允许受限制的设置」</strong>并验证锁屏密码，再回无障碍设置开启「个人记账」即可。</div>
+              </details>
+            </div>
+
+            <div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:14px;">
+              <button type="button" class="btn" id="btnNotifySim" style="flex:1 1 240px;">测试解析（通知 / 主动付款页 / 收款页）</button>
+            </div>
+            <p style="font-size:12.5px;line-height:1.75;color:var(--text-secondary);margin:10px 0 0;">
+              去重与隐私：同笔交易若同时触发通知和支付成功页，<strong>3 分钟内同金额同方向自动去重只记一笔</strong>。验证码、待付款、签约、支付失败等一律忽略；多金额或方向不确定的进入下方待确认列表。原文只暂存在手机本机，不上传服务器。
             </p>
             <div id="notifyPendingWrap" hidden style="margin-top:16px;">
-              <h3 style="margin:0 0 10px;font-size:14.5px;">待确认的付款通知（<span id="notifyPendingCount">0</span>）</h3>
+              <h3 style="margin:0 0 10px;font-size:14.5px;">待确认的收付款信息（<span id="notifyPendingCount">0</span>）</h3>
               <div id="notifyPendingList"></div>
             </div>
           </div>
@@ -2277,7 +2309,7 @@
 <!-- 内联 Service Worker 源码（与 sw.js 同步，用于回退注册） -->
 <script type="text/plain" id="swCode">
 // Service Worker：缓存核心静态资源，实现断网离线打开
-const CACHE_NAME = 'personal-ledger-v12';
+const CACHE_NAME = 'personal-ledger-v13';
 const CORE_ASSETS = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png'];
 
 self.addEventListener('install', event => {
@@ -5458,7 +5490,7 @@ self.addEventListener('fetch', event => {
   }
 
   // 解析方向关键词打分：强特征（支付成功/收款到账等）权重高，普通单字权重低
-  const NOTIFY_INCOME_STRONG = ['收款到账', '收款成功', '到账通知', '收款金额', '到账金额', '向你转账', '转账给你', '向你付款', '已收钱', '收款助手', '零钱到账', '退款成功', '退款到账', '退款金额', '已退款', '退款至', '退款到'];
+  const NOTIFY_INCOME_STRONG = ['收款到账', '收款成功', '到账通知', '收款金额', '到账金额', '向你转账', '转账给你', '向你付款', '已收钱', '已收款', '收钱到账', '收款助手', '零钱到账', '退款成功', '退款到账', '退款金额', '已退款', '退款至', '退款到'];
   const NOTIFY_EXPENSE_STRONG = ['支付成功', '付款成功', '成功支付', '成功付款', '支付金额', '付款金额', '消费金额', '实付金额', '消费成功', '扣款成功', '已付款', '已支付', '支付凭证', '扣款凭证', '消费提醒', '付款凭证'];
   const NOTIFY_REJECT_RE = /(验证码|登录提醒|新设备登录|修改登录密码|修改支付密码|找回密码|支付密码已|开通免密|免密支付已|免密支付签约|扣款协议签约|签约成功|授权成功|待付款|待支付|尚未支付|支付失败|支付超时|订单已取消|取消支付)/;
 
@@ -5533,8 +5565,13 @@ self.addEventListener('fetch', event => {
     else if (expStrong > incStrong && expStrong > 0) type = 'expense';
     else if (/支付凭证|付款凭证/.test(text)) type = 'expense';
 
-    // 2. 金额提取（分，整数；先剔除「满X元减Y元」「优惠X元」干扰）
-    const cleanedAmtText = text.replace(/(满|立减|已减|优惠|减免|抵扣|红包抵扣)\s*\d+(?:\.\d{1,2})?\s*元/g, ' ');
+    // 2. 金额提取（分，整数；先剔除「满X元减Y元」「优惠X元」干扰；兼容无障碍页面多行与裸大数字）
+    const isPageCapture = r.source === 'a11y';
+    const isDetailPage = /(?:^|\n)(?:账单详情|交易详情)(?:\n|$)/.test(text);
+    const cleanedAmtText = text
+      .replace(/(满|立减|已减|优惠|减免|抵扣|红包抵扣)\s*[¥]?\s*\d+(?:\.\d{1,2})?\s*元/g, ' ')
+      .replace(/(?:优惠|立减|减免|抵扣)\s*[¥]\s*\d+(?:\.\d{1,2})?/g, ' ')
+      .replace(/(?:原价|划线价)\s*[¥]?\s*\d+(?:\.\d{1,2})?/g, ' ');
     const toCentsSafe = s => { const p = parseAmountToCents(s); return p && p.cents > 0 ? p.cents : null; };
     const collect = re => {
       const out = [];
@@ -5549,15 +5586,34 @@ self.addEventListener('fetch', event => {
     const genLabeled = collect(/(?:实收(?:金额)?|收款金额|到账金额|退款金额|交易金额|转账金额|金额)\s*:?\s*(?:人民币)?\s*[¥]?\s*(\d+(?:\.\d{1,2})?)/g);
     const symAmounts = collect(/[¥]\s*(\d+(?:\.\d{1,2})?)/g);
     const yuanAmounts = collect(/(\d+(?:\.\d{1,2})?)\s*(?:元|块钱|块)/g);
+    // 单独成行的大字金额（微信「支付成功」页常只显示 36.50 这种无 ¥ 符号大字）
+    const bareLineAmounts = collect(/^\s*(\d{1,6}\.\d{2})\s*$/gm);
+    // 账单详情页带正负号的金额（-58.00 支出 / +200.00 收入，支持 ¥ 符号同行或换行）
+    const signedList = [];
+    let sm;
+    const signedRe = /(?:[¥]\s*([+-])\s*(\d+\.\d{1,2})|([+-])\s*[¥]\s*(\d+\.\d{1,2})|(?:^|\n)\s*([+-])(\d+\.\d{2})(?![\d-]))/g;
+    while ((sm = signedRe.exec(cleanedAmtText)) !== null) {
+      const sign = sm[1] || sm[3] || sm[5];
+      const numStr = sm[2] || sm[4] || sm[6];
+      const c = toCentsSafe(numStr);
+      if (c && !signedList.some(x => x.val === c)) signedList.push({ val: c, neg: sign === '-' });
+    }
 
     // 带冒号的结构化字段（如「支付金额:」「实付:」）可信度最高；自由文本出现多个不同金额则交人工确认
     const topExplicit = collect(/(?:实付(?:金额)?|实收(?:金额)?)\s*:\s*(?:人民币)?\s*[¥]?\s*(\d+(?:\.\d{1,2})?)/g);
     const structuredLabel = collect(/(?:实付(?:金额)?|实收(?:金额)?|支付金额|付款金额|消费金额|收款金额|到账金额|退款金额|交易金额|金额)\s*:\s*(?:人民币)?\s*[¥]?\s*(\d+(?:\.\d{1,2})?)/g);
-    const allUnique = Array.from(new Set([...payLabeled, ...genLabeled, ...symAmounts, ...yuanAmounts]));
-    const fallbackCents = (payLabeled[0] || genLabeled[0] || symAmounts[0] || yuanAmounts[0] || 0);
+    const allUnique = Array.from(new Set([...payLabeled, ...genLabeled, ...symAmounts, ...yuanAmounts, ...bareLineAmounts, ...signedList.map(x => x.val)]));
+    const fallbackCents = (payLabeled[0] || genLabeled[0] || symAmounts[0] || bareLineAmounts[0] || yuanAmounts[0] || 0);
     let cents = 0, amountAmbiguous = false, hasAmountCandidate = false;
     if (topExplicit.length === 1) { cents = topExplicit[0]; hasAmountCandidate = true; }
+    else if (signedList.length === 1 && (isDetailPage || isPageCapture)) {
+      cents = signedList[0].val; hasAmountCandidate = true;
+      if (isDetailPage) type = signedList[0].neg ? 'expense' : 'income';
+    }
     else if (structuredLabel.length === 1) { cents = structuredLabel[0]; hasAmountCandidate = true; }
+    else if (isPageCapture && bareLineAmounts.length === 1 && symAmounts.length === 0 && payLabeled.length === 0 && genLabeled.length === 0) {
+      cents = bareLineAmounts[0]; hasAmountCandidate = true;
+    }
     else { cents = fallbackCents; hasAmountCandidate = allUnique.length > 0; amountAmbiguous = allUnique.length > 1; }
 
     // 3. 商户/说明提取
@@ -5580,6 +5636,15 @@ self.addEventListener('fetch', event => {
       }
       if (/^\d+$/.test(cand) || cand === '微信支付' || cand === '支付宝') continue;
       if (cand.length >= 2) { merchant = cand.slice(0, 40); break; }
+    }
+
+    if (!merchant) {
+      // 无障碍抓取的页面文本常把「标签」和「数值」分成上下两行，无冒号
+      const lineM = text.match(/(?:商户全称|商户名称|收款商户|收款方|收款人|交易对方|商品说明|商品名称)\n([^\n]{2,40})/);
+      if (lineM) {
+        const cand = lineM[1].trim();
+        if (!/[¥]/.test(cand) && !/(?:成功|支付|金额|完成|查看|付款方式)/.test(cand)) merchant = cand.slice(0, 40);
+      }
     }
 
     const ok = !!(type && cents > 0);
@@ -5637,7 +5702,39 @@ self.addEventListener('fetch', event => {
     return { ok: true, rec, cat };
   }
 
-  // 处理一批原生通知：高置信且已开启自动入账 → 直接入账；其余 → 待确认队列（绝不静默丢失）
+  function isAutoDuplicate(parsed, raw) {
+    const now = Date.now();
+    const type = parsed.type === 'income' ? 'income' : 'expense';
+    // 近 3 分钟账本已写入过同方向、同金额、同日期记录（覆盖「通知 + 页面」双通道重复、页面二次回调）
+    for (const r of state.records) {
+      if (r.type === type && r.amount === parsed.cents && r.date === parsed.date) {
+        const ts = Number(r.createdAt) || 0;
+        if (ts > 0 && now - ts >= 0 && now - ts < 180000) return true;
+      }
+    }
+    // 无障碍页面同应用同方向同金额 3 分钟冷却（页面停留/滑动反复触发时去重）
+    if (raw && raw.source === 'a11y') {
+      try {
+        const cd = JSON.parse(localStorage.getItem('ledger_a11y_cd_v1') || '{}') || {};
+        const k = (raw.pkg || '') + '|' + type + '|' + parsed.cents;
+        if (cd[k] && now - Number(cd[k]) < 180000) return true;
+      } catch (e) {}
+    }
+    return false;
+  }
+
+  function markA11yCooldown(parsed, raw) {
+    if (!raw || raw.source !== 'a11y') return;
+    try {
+      const cd = JSON.parse(localStorage.getItem('ledger_a11y_cd_v1') || '{}') || {};
+      const now = Date.now();
+      Object.keys(cd).forEach(k => { if (now - Number(cd[k]) > 600000) delete cd[k]; });
+      cd[(raw.pkg || '') + '|' + (parsed.type === 'income' ? 'income' : 'expense') + '|' + parsed.cents] = now;
+      localStorage.setItem('ledger_a11y_cd_v1', JSON.stringify(cd));
+    } catch (e) {}
+  }
+
+  // 处理一批原生通知/页面识别结果：高置信且已开启自动入账 → 直接入账；其余 → 待确认队列（绝不静默丢失）
   function ingestNotifyItems(items, opts) {
     const options = opts || {};
     const autoOn = options.forceAuto === true ? true : options.forceAuto === false ? false : isNotifyAutoEnabled();
@@ -5655,11 +5752,12 @@ self.addEventListener('fetch', event => {
       if (seen.has(fp) || pendingKeys.has(fp)) { skipped++; continue; }
       seen.add(fp);
       if (autoOn && parsed.ok && parsed.confidence === 'high' && parsed.date <= todayStr()) {
+        if (isAutoDuplicate(parsed, raw)) { skipped++; continue; }
         const res = bookParsedNotifyItem(parsed);
-        if (res.ok) { booked++; bookedItems.push(res); continue; }
+        if (res.ok) { markA11yCooldown(parsed, raw); booked++; bookedItems.push(res); continue; }
       }
       // 无法自动入账的（待确认/多金额/关闭自动入账时）进入待确认列表
-      pending.unshift({ key: fp, raw: { pkg: raw.pkg || '', postTime: Number(raw.postTime) || Date.now(), title: String(raw.title || '').slice(0, 120), body: String(raw.body || '').slice(0, 500) }, parsed, addedAt: Date.now() });
+      pending.unshift({ key: fp, raw: { pkg: raw.pkg || '', source: raw.source === 'a11y' ? 'a11y' : 'notify', postTime: Number(raw.postTime) || Date.now(), title: String(raw.title || '').slice(0, 120), body: String(raw.body || '').slice(0, raw.source === 'a11y' ? 2000 : 500) }, parsed, addedAt: Date.now() });
       pendingKeys.add(fp);
       queued++;
     }
@@ -5755,7 +5853,7 @@ self.addEventListener('fetch', event => {
     envBadge.textContent = nativeEnv ? (permOn ? '权限已开启' : '安卓 APP 内') : '网页端模式';
     permBtn.disabled = !nativeEnv;
     toggleBtn.disabled = !nativeEnv;
-    toggleBtn.textContent = enabled ? '关闭自动记账' : '开启自动记账';
+    toggleBtn.textContent = enabled ? '关闭通知自动记账' : '开启通知自动记账';
     toggleBtn.classList.toggle('btn-primary', !enabled);
 
     if (!nativeEnv) {
@@ -5776,7 +5874,56 @@ self.addEventListener('fetch', event => {
 
     const permRow = document.getElementById('notifyPermRow');
     if (permRow) permRow.textContent = '系统通知读取权限：' + (nativeEnv ? (permOn ? '已开启' : '未开启') : '仅安卓 APP 支持');
+    renderA11yControls();
     renderNotifyPendingList();
+  }
+
+  function isNativeA11yEnv() {
+    try {
+      return !!(window.AndroidApp && typeof window.AndroidApp.isAccessibilityServiceEnabled === 'function' && typeof window.AndroidApp.getA11yCaptureEnabled === 'function');
+    } catch (e) { return false; }
+  }
+
+  function renderA11yControls() {
+    const badge = document.getElementById('a11yEnvBadge');
+    const box = document.getElementById('a11yStatusBox');
+    const permBtn = document.getElementById('btnA11yPerm');
+    const toggleBtn = document.getElementById('btnA11yToggle');
+    if (!badge || !box || !permBtn || !toggleBtn) return;
+
+    const bridgeOk = isNativeA11yEnv();
+    let permOn = false, enabled = false;
+    if (bridgeOk) {
+      try { permOn = !!window.AndroidApp.isAccessibilityServiceEnabled(); } catch (e) { permOn = false; }
+      try { enabled = !!window.AndroidApp.getA11yCaptureEnabled(); } catch (e) { enabled = false; }
+    }
+    const running = bridgeOk && permOn && enabled;
+
+    permBtn.disabled = !bridgeOk;
+    toggleBtn.disabled = !bridgeOk;
+    toggleBtn.textContent = running ? '关闭页面识别' : '开启页面识别';
+    toggleBtn.classList.toggle('btn-primary', !running);
+
+    badge.textContent = !bridgeOk ? '网页端模式' : !permOn ? '无障碍未开启' : running ? '页面识别运行中' : '页面识别已暂停';
+    box.classList.remove('ok', 'err');
+    if (!bridgeOk) {
+      box.innerHTML = '<strong>当前为浏览器模式：</strong>网页没有读取其它 App 屏幕内容的权限，请安装新版安卓安装包（v1.1.0+），在手机上开启无障碍服务后即可抓取主动付款/收款页面。';
+    } else if (!permOn) {
+      box.classList.add('err');
+      box.innerHTML = '<strong>无障碍服务未开启</strong>：主动扫码付款、出示付款码扣款常常不弹通知，开启此权限后账本可直接识别「支付成功」和「收款到账」屏幕。点击「开启页面识别」跳转到系统无障碍设置，找到「个人记账」打开即可。';
+    } else if (running) {
+      box.classList.add('ok');
+      box.innerHTML = '<strong>主动收付款页面识别运行中</strong>：正在本机监测微信、支付宝的支付成功页、收款到账页与账单详情页；金额清晰时自动入账并去重，多金额或拿不准的会放入下方待确认列表。';
+    } else {
+      box.innerHTML = '<strong>无障碍已授权，但页面识别开关已暂停</strong>：点击「开启页面识别」即可恢复；暂停期间如需手动记账仍可在主界面正常录入。';
+    }
+  }
+
+  function setA11yAutoEnabled(on) {
+    if (!isNativeA11yEnv()) return false;
+    try { window.AndroidApp.setA11yCaptureEnabled(!!on); } catch (e) { return false; }
+    renderA11yControls();
+    return true;
   }
 
   function setNotifyAutoEnabled(on) {
@@ -5793,7 +5940,11 @@ self.addEventListener('fetch', event => {
       { label: '微信支付成功（餐饮 ¥32.50）', raw: { pkg: 'com.tencent.mm', postTime: Date.now(), title: '微信支付凭证', body: '支付金额: ¥32.50\n商户全称: 麦当劳餐厅(人民广场店)\n支付方式: 零钱' } },
       { label: '支付宝付款成功（交通 ¥18.00）', raw: { pkg: 'com.eg.android.AlipayGphone', postTime: Date.now(), title: '支付宝', body: '你已成功付款 18.00元\n商品说明: 高德打车订单\n支付方式: 花呗' } },
       { label: '微信收款到账（收入 ¥200.00）', raw: { pkg: 'com.tencent.mm', postTime: Date.now(), title: '微信收款助手', body: '收款到账通知\n收款金额: ¥200.00\n来自: 张三转账' } },
-      { label: '多金额待确认示例（需人工核对）', raw: { pkg: 'com.eg.android.AlipayGphone', postTime: Date.now(), title: '交易提醒', body: '你有一笔消费，金额 58.00元，优惠后金额 45.00元，商户: 某超市' } }
+      { label: '多金额待确认示例（需人工核对）', raw: { pkg: 'com.eg.android.AlipayGphone', postTime: Date.now(), title: '交易提醒', body: '你有一笔消费，金额 58.00元，优惠后金额 45.00元，商户: 某超市' } },
+      { label: '【主动付款页】微信扫码支付成功 ¥36.50（裸数字大字）', raw: { pkg: 'com.tencent.mm', source: 'a11y', postTime: Date.now(), title: '微信·支付成功', body: '支付成功\n36.50\n商户全称\n老上海面馆(中山公园店)\n支付方式\n零钱\n完成' } },
+      { label: '【主动付款页】支付宝支付成功 ¥19.90', raw: { pkg: 'com.eg.android.AlipayGphone', source: 'a11y', postTime: Date.now(), title: '支付宝·支付成功', body: '支付成功\n¥19.90\n商品说明\n蜜雪冰城柠檬水\n商户全称\n蜜雪冰城股份有限公司\n付款方式\n余额宝\n完成' } },
+      { label: '【主动收款页】微信收款码收款到账 ¥88.00（收入）', raw: { pkg: 'com.tencent.mm', source: 'a11y', postTime: Date.now(), title: '微信·收款到账', body: '收款到账\n¥88.00\n收款金额\n¥88.00\n付款方\n张三\n完成' } },
+      { label: '【账单详情页】支付宝 -58.00 负号自动识别支出', raw: { pkg: 'com.eg.android.AlipayGphone', source: 'a11y', postTime: Date.now(), title: '支付宝·账单详情', body: '账单详情\n交易状态\n交易成功\n-58.00\n商品说明\n家乐福超市购物\n商户全称\n家乐福超市(徐汇店)' } }
     ];
     openModal(`
       <h3>测试通知解析与入账</h3>
@@ -5854,7 +6005,11 @@ self.addEventListener('fetch', event => {
     };
     toggleBtn.onclick = () => {
       if (!isNativeNotifyEnv()) { toast('自动抓取需在安卓安装包内开启', 'error'); return; }
-      const next = !(isNotifyAutoEnabled() && (function() { try { return !!window.AndroidApp.getNotifyCaptureEnabled(); } catch (e) { return false; } })());
+      let permOnNow = false, nativeCapOn = false;
+      try { permOnNow = !!window.AndroidApp.isNotificationListenerEnabled(); } catch (e) {}
+      try { nativeCapOn = !!window.AndroidApp.getNotifyCaptureEnabled(); } catch (e) { nativeCapOn = false; }
+      const runningNow = permOnNow && isNotifyAutoEnabled() && nativeCapOn;
+      const next = !runningNow;
       setNotifyAutoEnabled(next);
       if (next) {
         let permOn = false;
@@ -5871,6 +6026,32 @@ self.addEventListener('fetch', event => {
       }
     };
     if (simBtn) simBtn.onclick = openNotifySimModal;
+
+    const a11yPermBtn = document.getElementById('btnA11yPerm');
+    const a11yToggleBtn = document.getElementById('btnA11yToggle');
+    if (a11yPermBtn) a11yPermBtn.onclick = () => {
+      if (!isNativeA11yEnv()) { toast('页面识别需在安卓 APP 内开启', 'error'); return; }
+      try { window.AndroidApp.openAccessibilitySettings(); } catch (e) { toast('无法打开无障碍设置，请在系统设置中手动开启', 'error'); }
+    };
+    if (a11yToggleBtn) a11yToggleBtn.onclick = () => {
+      if (!isNativeA11yEnv()) { toast('页面识别需在安卓安装包内使用', 'error'); return; }
+      let permOn = false, curEnabled = false;
+      try { permOn = !!window.AndroidApp.isAccessibilityServiceEnabled(); } catch (e) {}
+      try { curEnabled = !!window.AndroidApp.getA11yCaptureEnabled(); } catch (e) { curEnabled = false; }
+      const runningNow = permOn && curEnabled;
+      setA11yAutoEnabled(!runningNow);
+      if (!runningNow) {
+        if (!permOn) {
+          toast('已开启页面识别，请在系统无障碍设置中打开「个人记账」服务（若开关灰色请看下方受限设置说明）', 'info');
+          try { window.AndroidApp.openAccessibilitySettings(); } catch (e) {}
+        } else {
+          toast('已开启主动收付款页面识别', 'success');
+          pullNativeNotifyInbox();
+        }
+      } else {
+        toast('已关闭页面识别');
+      }
+    };
 
     // 待确认列表内：切换收支类型时联动分类下拉
     listEl.addEventListener('change', e => {
@@ -5975,7 +6156,9 @@ self.addEventListener('fetch', event => {
       pull: pullNativeNotifyInbox,
       render: renderNotifyAutoCard,
       isEnabled: isNotifyAutoEnabled,
-      setEnabled: setNotifyAutoEnabled
+      setEnabled: setNotifyAutoEnabled,
+      isA11yEnv: isNativeA11yEnv,
+      setA11yEnabled: setA11yAutoEnabled
     };
     window.__ledgerSync = {
       syncNow,
