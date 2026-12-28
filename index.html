@@ -1627,6 +1627,40 @@
     }
     #btnMobileAuthHeader[hidden] { display: none !important; }
   }
+
+  /* ========== 关于我与独立修改密码界面 ========== */
+  .about-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 20px; align-items: start; max-width: 1040px; }
+  .about-profile-head { display: flex; align-items: center; gap: 14px; margin-bottom: 16px; padding-bottom: 16px; border-bottom: 1px solid var(--border-soft); }
+  .about-avatar { width: 52px; height: 52px; border-radius: 50%; background: var(--primary-soft); color: var(--link); display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .about-avatar .ui-icon { width: 26px; height: 26px; }
+  .about-name-row { display: flex; gap: 10px; align-items: flex-start; }
+  .about-name-row input { flex: 1; min-width: 0; }
+  .about-name-row .btn { flex: none; min-height: 44px; }
+  .about-kv { padding: 12px 0; border-bottom: 1px solid var(--border-soft); }
+  .about-kv:last-child { border-bottom: none; }
+  .about-kv-label { font-size: 13px; color: var(--text-secondary); margin-bottom: 6px; }
+  .about-email-val { font-size: 15px; font-weight: 600; word-break: break-all; line-height: 1.5; }
+  .about-action-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 13px 0; border-bottom: 1px solid var(--border-soft); }
+  .about-action-row:last-child { border-bottom: none; }
+  .about-action-info strong { display: block; font-size: 14px; margin-bottom: 4px; }
+  .about-action-info span { font-size: 12.5px; color: var(--text-secondary); line-height: 1.6; display: block; }
+  .about-status-pill { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; background: var(--primary-soft); color: var(--link); }
+  .about-status-pill.local { background: var(--surface-3); color: var(--text-secondary); }
+  #passwordScreen { z-index: 95; }
+  .pwd-email-chip { display: inline-block; margin-top: 4px; font-weight: 600; word-break: break-all; }
+  @media (max-width: 1023px) {
+    .about-grid { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  }
+  @media (max-width: 767px) {
+    #mobileTabbar.mobile-tabbar { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+    .mobile-tab span { white-space: nowrap; }
+    #btnMobileAuthHeader[hidden] + #btnMobileSettings { margin-left: auto; }
+    .about-action-row { flex-wrap: wrap; gap: 10px; }
+    .about-action-row .btn { width: 100%; }
+    .about-name-row { flex-direction: column; align-items: stretch; gap: 8px; }
+    .about-name-row .btn { width: 100%; }
+    #page-about .field input { font-size: 16px !important; min-height: 44px; }
+  }
 </style>
 </head>
 <body>
@@ -1664,6 +1698,8 @@
         <span>账单明细</span></button>
       <button type="button" class="nav-item" data-page="stats" data-tip="统计报表" title="统计报表"><svg class="ui-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 3v18h18"/><rect x="7" y="11" width="3" height="6" rx="1"/><rect x="12" y="7" width="3" height="10" rx="1"/><rect x="17" y="13" width="3" height="4" rx="1"/></svg>
         <span>统计报表</span></button>
+      <button type="button" class="nav-item" data-page="about" data-tip="关于我" title="关于我"><svg class="ui-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+        <span>关于我</span></button>
     </nav>
 
     <!-- 底部：超支提醒（按需显示）+ 设置入口 -->
@@ -2021,6 +2057,63 @@
           </div>
         </div>
       </section>
+
+      <!-- 5. 关于我 -->
+      <section class="page" id="page-about" aria-label="关于我">
+        <div class="about-grid">
+          <div class="card">
+            <h2 class="card-title"><span>账号资料</span><span class="about-status-pill" id="aboutStatusBadge">未登录</span></h2>
+            <div class="about-profile-head">
+              <div class="about-avatar" aria-hidden="true"><svg class="ui-icon" viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></div>
+              <div style="min-width:0;flex:1;">
+                <div id="aboutDisplayHeading" style="font-size:18px;font-weight:700;word-break:break-all;">本地记账用户</div>
+                <div style="font-size:12.5px;color:var(--text-secondary);margin-top:4px;" id="aboutProfileHint">当前为本地模式，数据仅保存在本机</div>
+              </div>
+            </div>
+
+            <div class="about-kv">
+              <div class="about-kv-label">当前账号邮箱</div>
+              <div class="about-email-val" id="aboutEmailText">未登录</div>
+            </div>
+
+            <form id="aboutNameForm" novalidate style="margin-top:14px;">
+              <div class="field">
+                <label for="aboutNameInput">账号名称（昵称）</label>
+                <div class="about-name-row">
+                  <input type="text" id="aboutNameInput" maxlength="24" placeholder="请输入账号名称（1–24 个字符）" autocomplete="nickname">
+                  <button type="submit" class="btn btn-primary" id="btnSaveAboutName">保存名称</button>
+                </div>
+                <div class="field-error" id="aboutNameError"></div>
+              </div>
+            </form>
+
+            <div id="aboutGuestBox" class="auth-notice" style="margin:16px 0 0;" hidden>
+              当前未登录账号。登录或注册后，可在多设备同步账单，并支持修改云端账号密码。
+              <div style="margin-top:10px;">
+                <button type="button" class="btn btn-primary" id="btnAboutGoAuth">注册 / 登录</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <h2 class="card-title"><span>账号与安全</span></h2>
+            <div class="about-action-row">
+              <div class="about-action-info">
+                <strong>登录密码</strong>
+                <span id="aboutPwdHint">进入独立修改密码界面，输入两遍新密码确认无误后重置</span>
+              </div>
+              <button type="button" class="btn" id="btnOpenChangePwd">修改密码</button>
+            </div>
+            <div class="about-action-row" id="aboutLogoutRow" hidden>
+              <div class="about-action-info">
+                <strong>退出登录</strong>
+                <span>退出后跳转至注册 / 登录界面，本机已记的账单仍会保留在本机</span>
+              </div>
+              <button type="button" class="btn btn-danger" id="btnAboutLogout">退出登录</button>
+            </div>
+            <p style="font-size:12.5px;color:var(--text-secondary);line-height:1.7;margin:12px 0 0;">说明：账号密码由云端账号系统加密保存，页面与本地存储均不会记录你的明文密码。</p>
+          </div>
+        </div>
     </div>
   </main>
 </div>
@@ -2041,6 +2134,10 @@
   </button>
   <button type="button" class="mobile-tab" data-page="settings"><svg class="ui-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
     <span>设置</span></button>
+  <button type="button" class="mobile-tab" data-page="about">
+    <svg class="ui-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+    <span>关于我</span>
+  </button>
 </nav>
 
 <!-- 手机端「记一笔」悬浮按钮 FAB（< 768px 显示） -->
@@ -2102,6 +2199,49 @@
   </div>
 </section>
 
+<!-- 独立修改密码界面（从「关于我」跳转进入） -->
+<section id="passwordScreen" class="auth-screen" role="dialog" aria-modal="true" aria-labelledby="pwdHeading" hidden>
+  <div class="auth-topbar">
+    <button type="button" class="btn" id="btnPwdBack">返回「关于我」</button>
+    <span class="auth-top-note">密码修改成功后立即生效，下次登录请使用新密码</span>
+  </div>
+  <div class="auth-body">
+    <div class="auth-card">
+      <div class="auth-brand">
+        <div class="auth-brand-badge"><svg class="ui-icon" viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></div>
+        <h2 id="pwdHeading">修改登录密码</h2>
+        <p>为账号<span class="pwd-email-chip" id="pwdAccountEmail"></span>重置登录密码</p>
+      </div>
+
+      <form id="changePwdForm" novalidate>
+        <div class="field">
+          <label for="newPwdInput">新密码</label>
+          <div class="pwd-input-row">
+            <input type="password" id="newPwdInput" autocomplete="new-password" placeholder="请输入新密码（至少 6 位）" maxlength="72">
+            <button type="button" class="btn pwd-toggle-btn" id="btnPwdToggle1" aria-label="显示新密码" aria-pressed="false">显示</button>
+          </div>
+          <div class="field-error" id="newPwdError"></div>
+        </div>
+        <div class="field">
+          <label for="confirmPwdInput">再次输入新密码</label>
+          <div class="pwd-input-row">
+            <input type="password" id="confirmPwdInput" autocomplete="new-password" placeholder="请再次输入相同的新密码" maxlength="72">
+            <button type="button" class="btn pwd-toggle-btn" id="btnPwdToggle2" aria-label="显示确认新密码" aria-pressed="false">显示</button>
+          </div>
+          <div class="field-error" id="confirmPwdError"></div>
+        </div>
+
+        <div class="auth-notice" id="pwdNotice" role="alert" hidden></div>
+
+        <button type="submit" class="btn btn-primary auth-submit" id="btnPwdSubmit" disabled>确认修改密码</button>
+      </form>
+
+      <div class="auth-divider">或者</div>
+      <button type="button" class="btn auth-skip" id="btnPwdCancel">取消并返回</button>
+    </div>
+  </div>
+</section>
+
 <!-- 通用弹窗容器 -->
 <div class="modal-mask" id="modalMask">
   <div class="modal" id="modalBox" role="dialog" aria-modal="true"></div>
@@ -2113,7 +2253,7 @@
 <!-- 内联 Service Worker 源码（与 sw.js 同步，用于回退注册） -->
 <script type="text/plain" id="swCode">
 // Service Worker：缓存核心静态资源，实现断网离线打开
-const CACHE_NAME = 'personal-ledger-v10';
+const CACHE_NAME = 'personal-ledger-v11';
 const CORE_ASSETS = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png'];
 
 self.addEventListener('install', event => {
@@ -2176,7 +2316,7 @@ self.addEventListener('fetch', event => {
   const CAT_ICON_NAMES = { '餐饮': 'utensils', '交通': 'car', '购物': 'shopping-bag', '居住': 'home', '娱乐': 'film', '医疗': 'heart-pulse', '教育': 'book-open', '其他': 'package', '工资': 'briefcase', '奖金': 'gift', '兼职': 'zap', '理财': 'trending-up' };
 
   // 统一 SVG 线性图标库：24x24 viewBox，2px 描边、圆角端点与圆角连接
-  const ICON_PATHS = {"home":"<path d=\"M3 10.5 12 3l9 7.5\"/><path d=\"M5 9.5V21h14V9.5\"/><path d=\"M9 21v-6h6v6\"/>","receipt":"<path d=\"M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z\"/><path d=\"M14 2v6h6\"/><path d=\"M8 13h8M8 17h5\"/>","chart-bar":"<path d=\"M3 3v18h18\"/><rect x=\"7\" y=\"11\" width=\"3\" height=\"6\" rx=\"1\"/><rect x=\"12\" y=\"7\" width=\"3\" height=\"10\" rx=\"1\"/><rect x=\"17\" y=\"13\" width=\"3\" height=\"4\" rx=\"1\"/>","settings":"<circle cx=\"12\" cy=\"12\" r=\"3\"/><path d=\"M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z\"/>","wallet":"<rect x=\"2\" y=\"5\" width=\"20\" height=\"14\" rx=\"2\"/><path d=\"M2 10h20\"/>","plus":"<path d=\"M12 5v14M5 12h14\"/>","chevron-left":"<path d=\"m15 18-6-6 6-6\"/>","chevron-right":"<path d=\"m9 18 6-6-6-6\"/>","arrow-right":"<path d=\"M5 12h14\"/><path d=\"m13 6 6 6-6 6\"/>","arrow-up":"<path d=\"M12 19V5\"/><path d=\"m5 12 7-7 7 7\"/>","arrow-down":"<path d=\"M12 5v14\"/><path d=\"m19 12-7 7-7-7\"/>","alert-triangle":"<path d=\"m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z\"/><path d=\"M12 9v4\"/><path d=\"M12 17h.01\"/>","package":"<path d=\"M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z\"/><path d=\"m3.3 7 8.7 5 8.7-5\"/><path d=\"M12 22V12\"/>","pencil":"<path d=\"M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z\"/><path d=\"m15 5 4 4\"/>","x":"<path d=\"M18 6 6 18M6 6l12 12\"/>","check":"<path d=\"M20 6 9 17l-5-5\"/>","check-circle":"<circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"m8 12 3 3 5-6\"/>","x-circle":"<circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"m15 9-6 6M9 9l6 6\"/>","search":"<circle cx=\"11\" cy=\"11\" r=\"8\"/><path d=\"m21 21-4.3-4.3\"/>","pie-chart":"<path d=\"M21.21 15.89A10 10 0 1 1 8 2.83\"/><path d=\"M22 12A10 10 0 0 0 12 2v10z\"/>","award":"<circle cx=\"12\" cy=\"8\" r=\"6\"/><path d=\"M15.477 12.89 17 22l-5-3-5 3 1.523-9.11\"/>","target":"<circle cx=\"12\" cy=\"12\" r=\"10\"/><circle cx=\"12\" cy=\"12\" r=\"6\"/><circle cx=\"12\" cy=\"12\" r=\"2\"/>","repeat":"<path d=\"m17 2 4 4-4 4\"/><path d=\"M3 11v-1a4 4 0 0 1 4-4h14\"/><path d=\"m7 22-4-4 4-4\"/><path d=\"M21 13v1a4 4 0 0 1-4 4H3\"/>","utensils":"<path d=\"M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2\"/><path d=\"M7 2v20\"/><path d=\"M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Z\"/><path d=\"M21 15v7\"/>","car":"<path d=\"M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2\"/><circle cx=\"7\" cy=\"17\" r=\"2\"/><path d=\"M9 17h6\"/><circle cx=\"17\" cy=\"17\" r=\"2\"/>","shopping-bag":"<path d=\"M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z\"/><path d=\"M3 6h18\"/><path d=\"M16 10a4 4 0 0 1-8 0\"/>","film":"<rect x=\"2\" y=\"2\" width=\"20\" height=\"20\" rx=\"2\"/><path d=\"M7 2v20M17 2v20M2 12h20M2 7h5M2 17h5M17 17h5M17 7h5\"/>","heart-pulse":"<path d=\"M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z\"/><path d=\"M12 8v6M9 11h6\"/>","book-open":"<path d=\"M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z\"/><path d=\"M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z\"/>","briefcase":"<rect x=\"2\" y=\"7\" width=\"20\" height=\"14\" rx=\"2\"/><path d=\"M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16\"/>","gift":"<rect x=\"3\" y=\"8\" width=\"18\" height=\"4\" rx=\"1\"/><path d=\"M12 8v13\"/><path d=\"M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7\"/><path d=\"M7.5 8a2.5 2.5 0 0 1 0-5A4.8 8 0 0 1 12 8a4.8 8 0 0 1 4.5-5 2.5 2.5 0 0 1 0 5\"/>","zap":"<polygon points=\"13 2 3 14 12 14 11 22 21 10 12 10 13 2\"/>","trending-up":"<polyline points=\"22 7 13.5 15.5 8.5 10.5 2 17\"/><polyline points=\"16 7 22 7 22 13\"/>","tag":"<path d=\"M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z\"/><circle cx=\"7.5\" cy=\"7.5\" r=\".5\"/>","more-vertical":"<circle cx=\"12\" cy=\"5\" r=\"1\"/><circle cx=\"12\" cy=\"12\" r=\"1\"/><circle cx=\"12\" cy=\"19\" r=\"1\"/>"};
+  const ICON_PATHS = {"home":"<path d=\"M3 10.5 12 3l9 7.5\"/><path d=\"M5 9.5V21h14V9.5\"/><path d=\"M9 21v-6h6v6\"/>","receipt":"<path d=\"M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z\"/><path d=\"M14 2v6h6\"/><path d=\"M8 13h8M8 17h5\"/>","chart-bar":"<path d=\"M3 3v18h18\"/><rect x=\"7\" y=\"11\" width=\"3\" height=\"6\" rx=\"1\"/><rect x=\"12\" y=\"7\" width=\"3\" height=\"10\" rx=\"1\"/><rect x=\"17\" y=\"13\" width=\"3\" height=\"4\" rx=\"1\"/>","settings":"<circle cx=\"12\" cy=\"12\" r=\"3\"/><path d=\"M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z\"/>","wallet":"<rect x=\"2\" y=\"5\" width=\"20\" height=\"14\" rx=\"2\"/><path d=\"M2 10h20\"/>","plus":"<path d=\"M12 5v14M5 12h14\"/>","chevron-left":"<path d=\"m15 18-6-6 6-6\"/>","chevron-right":"<path d=\"m9 18 6-6-6-6\"/>","arrow-right":"<path d=\"M5 12h14\"/><path d=\"m13 6 6 6-6 6\"/>","arrow-up":"<path d=\"M12 19V5\"/><path d=\"m5 12 7-7 7 7\"/>","arrow-down":"<path d=\"M12 5v14\"/><path d=\"m19 12-7 7-7-7\"/>","alert-triangle":"<path d=\"m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z\"/><path d=\"M12 9v4\"/><path d=\"M12 17h.01\"/>","package":"<path d=\"M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z\"/><path d=\"m3.3 7 8.7 5 8.7-5\"/><path d=\"M12 22V12\"/>","pencil":"<path d=\"M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z\"/><path d=\"m15 5 4 4\"/>","x":"<path d=\"M18 6 6 18M6 6l12 12\"/>","check":"<path d=\"M20 6 9 17l-5-5\"/>","check-circle":"<circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"m8 12 3 3 5-6\"/>","x-circle":"<circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"m15 9-6 6M9 9l6 6\"/>","search":"<circle cx=\"11\" cy=\"11\" r=\"8\"/><path d=\"m21 21-4.3-4.3\"/>","pie-chart":"<path d=\"M21.21 15.89A10 10 0 1 1 8 2.83\"/><path d=\"M22 12A10 10 0 0 0 12 2v10z\"/>","award":"<circle cx=\"12\" cy=\"8\" r=\"6\"/><path d=\"M15.477 12.89 17 22l-5-3-5 3 1.523-9.11\"/>","target":"<circle cx=\"12\" cy=\"12\" r=\"10\"/><circle cx=\"12\" cy=\"12\" r=\"6\"/><circle cx=\"12\" cy=\"12\" r=\"2\"/>","repeat":"<path d=\"m17 2 4 4-4 4\"/><path d=\"M3 11v-1a4 4 0 0 1 4-4h14\"/><path d=\"m7 22-4-4 4-4\"/><path d=\"M21 13v1a4 4 0 0 1-4 4H3\"/>","utensils":"<path d=\"M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2\"/><path d=\"M7 2v20\"/><path d=\"M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Z\"/><path d=\"M21 15v7\"/>","car":"<path d=\"M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2\"/><circle cx=\"7\" cy=\"17\" r=\"2\"/><path d=\"M9 17h6\"/><circle cx=\"17\" cy=\"17\" r=\"2\"/>","shopping-bag":"<path d=\"M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z\"/><path d=\"M3 6h18\"/><path d=\"M16 10a4 4 0 0 1-8 0\"/>","film":"<rect x=\"2\" y=\"2\" width=\"20\" height=\"20\" rx=\"2\"/><path d=\"M7 2v20M17 2v20M2 12h20M2 7h5M2 17h5M17 17h5M17 7h5\"/>","heart-pulse":"<path d=\"M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z\"/><path d=\"M12 8v6M9 11h6\"/>","book-open":"<path d=\"M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z\"/><path d=\"M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z\"/>","briefcase":"<rect x=\"2\" y=\"7\" width=\"20\" height=\"14\" rx=\"2\"/><path d=\"M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16\"/>","gift":"<rect x=\"3\" y=\"8\" width=\"18\" height=\"4\" rx=\"1\"/><path d=\"M12 8v13\"/><path d=\"M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7\"/><path d=\"M7.5 8a2.5 2.5 0 0 1 0-5A4.8 8 0 0 1 12 8a4.8 8 0 0 1 4.5-5 2.5 2.5 0 0 1 0 5\"/>","zap":"<polygon points=\"13 2 3 14 12 14 11 22 21 10 12 10 13 2\"/>","trending-up":"<polyline points=\"22 7 13.5 15.5 8.5 10.5 2 17\"/><polyline points=\"16 7 22 7 22 13\"/>","tag":"<path d=\"M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z\"/><circle cx=\"7.5\" cy=\"7.5\" r=\".5\"/>","more-vertical":"<circle cx=\"12\" cy=\"5\" r=\"1\"/><circle cx=\"12\" cy=\"12\" r=\"1\"/><circle cx=\"12\" cy=\"19\" r=\"1\"/>","user":"<path d=\"M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2\"/><circle cx=\"12\" cy=\"7\" r=\"4\"/>","lock":"<rect x=\"3\" y=\"11\" width=\"18\" height=\"11\" rx=\"2\"/><path d=\"M7 11V7a5 5 0 0 1 10 0v4\"/>","log-out":"<path d=\"M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4\"/><path d=\"m16 17 5-5-5-5\"/><path d=\"M21 12H9\"/>"};
   function icon(name, extraClass) {
     const body = ICON_PATHS[name] || ICON_PATHS.tag;
     return '<svg class="ui-icon' + (extraClass ? ' ' + extraClass : '') + '" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">' + body + '</svg>';
@@ -2229,7 +2369,8 @@ self.addEventListener('fetch', event => {
     dashboard: { title: '主界面', sub: '查看收支概览，快速记录每一笔收支' },
     bills: { title: '账单明细', sub: '按类型、分类、月份、日期范围或关键词检索账单' },
     stats: { title: '统计报表', sub: '了解钱花在哪里，掌握近期消费趋势' },
-    settings: { title: '设置', sub: '自定义分类、备份恢复数据与管理本地存储' }
+    settings: { title: '设置', sub: '自定义分类、备份恢复数据与管理本地存储' },
+    about: { title: '关于我', sub: '查看当前账号邮箱与名称，修改登录密码或退出登录' }
   };
 
   const nf2 = new Intl.NumberFormat('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -2800,6 +2941,7 @@ self.addEventListener('fetch', event => {
     else if (page === 'bills') renderBills();
     else if (page === 'stats') renderStats();
     else if (page === 'settings') renderSettings();
+    else if (page === 'about') renderAbout();
   }
 
   /* ==================== 分类下拉与表单 ==================== */
@@ -5079,6 +5221,7 @@ self.addEventListener('fetch', event => {
     if (!getSyncSession()) { passwordEl.value = ''; password2El.value = ''; }
     if (opts && opts.markChoice !== false) markAuthOnboarded();
     renderSyncSettings();
+    refreshAboutIfVisible();
     if (authPrevFocus && document.contains(authPrevFocus) && typeof authPrevFocus.focus === 'function') {
       try { authPrevFocus.focus({ preventScroll: true }); } catch (e) {}
     }
@@ -5247,11 +5390,13 @@ self.addEventListener('fetch', event => {
     const keyEl = document.getElementById('syncKeyInput');
     if (urlEl && document.activeElement !== urlEl) urlEl.value = cfg.url;
     if (keyEl && document.activeElement !== keyEl) keyEl.value = cfg.anonKey;
+    refreshAboutIfVisible();
   }
 
   function initSync() {
     resetLocalSyncSnapshot();
     initAuthScreenEvents();
+    initAboutEvents();
     document.getElementById('btnSyncNow').onclick = () => syncNow({ silent: false });
     document.getElementById('btnSyncLogout').onclick = handleSyncLogoutClick;
     document.getElementById('syncAutoToggle').onchange = e => {
@@ -5297,12 +5442,362 @@ self.addEventListener('fetch', event => {
       openAuth: (mode) => openAuthScreen(mode || 'login', { firstOpen: false }),
       closeAuth: () => closeAuthScreen({ markChoice: true }),
       isAuthOpen: isAuthScreenOpen,
+      isPasswordOpen: isPasswordScreenOpen,
+      openPassword: openPasswordScreen,
+      closePassword: closePasswordScreen,
+      logoutToAuth: logoutAndGoToAuth,
+      saveAccountName: name => { const input = document.getElementById('aboutNameInput'); const prev = input.value; input.value = name; const p = handleSaveAccountName(); input.value = prev; return p; },
       getAuthMode: () => authMode,
       getSession: getSyncSession,
       getStatus: () => ({ kind: syncStatusKind, text: syncStatusText, detail: syncStatusDetail, lastSyncAt, inFlight: syncInFlight }),
       getState: () => state,
       saveState: () => { saveState(); }
     };
+  }
+
+  /* ==================== 关于我 与 独立修改密码界面 ==================== */
+  const PROFILE_NAME_KEY = 'ledger_profile_display_name'; // 本机昵称兜底（云端名称存在 session.user.user_metadata.display_name）
+  let aboutBusy = false;
+  let pwdBusy = false;
+  let pwdPrevFocus = null;
+
+  function getAccountDisplayName() {
+    const s = getSyncSession();
+    const meta = (s && s.user && s.user.user_metadata) || {};
+    const fromCloud = meta.display_name || meta.full_name || meta.name || '';
+    if (fromCloud && String(fromCloud).trim()) return String(fromCloud).trim();
+    let local = '';
+    try { local = (localStorage.getItem(PROFILE_NAME_KEY) || '').trim(); } catch (e) {}
+    if (local) return local;
+    if (s && s.user && s.user.email) return String(s.user.email).split('@')[0];
+    return '本地记账用户';
+  }
+
+  function validateAboutName(reveal) {
+    const input = document.getElementById('aboutNameInput');
+    if (!input) return false;
+    const v = input.value.trim();
+    let err = '';
+    if (!v) err = '账号名称不能为空，请输入名称';
+    else if (v.length > 24) err = '账号名称最长 24 个字符';
+    input.classList.toggle('invalid', !!err);
+    input.setAttribute('aria-invalid', err ? 'true' : 'false');
+    document.getElementById('aboutNameError').textContent = reveal ? err : '';
+    return !err;
+  }
+
+  function renderAbout() {
+    const s = getSyncSession();
+    const badge = document.getElementById('aboutStatusBadge');
+    const emailEl = document.getElementById('aboutEmailText');
+    const headEl = document.getElementById('aboutDisplayHeading');
+    const hintEl = document.getElementById('aboutProfileHint');
+    const guestBox = document.getElementById('aboutGuestBox');
+    const logoutRow = document.getElementById('aboutLogoutRow');
+    const pwdHint = document.getElementById('aboutPwdHint');
+    const nameInput = document.getElementById('aboutNameInput');
+    if (!badge) return;
+
+    if (s && s.user) {
+      badge.textContent = '已登录';
+      badge.classList.remove('local');
+      emailEl.textContent = s.user.email || '（账号邮箱不可用）';
+      hintEl.textContent = '已登录云端账号，账单可自动同步到多台设备';
+      guestBox.hidden = true;
+      logoutRow.hidden = false;
+      pwdHint.textContent = '进入独立修改密码界面，输入两遍新密码确认无误后重置';
+    } else {
+      badge.textContent = '本地模式 · 未登录';
+      badge.classList.add('local');
+      emailEl.textContent = '未登录（当前账单仅保存在本机，无账号邮箱）';
+      hintEl.textContent = '当前为本地记账模式，可随时注册或登录账号';
+      guestBox.hidden = false;
+      logoutRow.hidden = true;
+      pwdHint.textContent = '修改密码需要登录账号；未登录时点击将引导至登录界面';
+    }
+    headEl.textContent = getAccountDisplayName();
+    // 用户正在编辑名称输入框时不覆盖其输入内容
+    if (document.activeElement !== nameInput) nameInput.value = getAccountDisplayName() === '本地记账用户' ? (localStorage.getItem(PROFILE_NAME_KEY) || '') : getAccountDisplayName();
+    const nb = document.getElementById('btnSaveAboutName');
+    if (nb && !aboutBusy) { nb.disabled = false; nb.textContent = '保存名称'; nb.style.opacity = ''; }
+  }
+
+  function refreshAboutIfVisible() {
+    if (state.page === 'about') renderAbout();
+  }
+
+  async function sbAuthPutUser(body) {
+    let session = await ensureFreshToken(false);
+    if (!session) { const err = new Error('当前未登录或登录状态已失效，请重新登录后再操作'); err.authRequired = true; throw err; }
+    const cfg = getSyncConfig();
+    async function putOnce(accessToken) {
+      let res;
+      try {
+        res = await fetch(cfg.url + '/auth/v1/user', {
+          method: 'PUT',
+          headers: { apikey: cfg.anonKey, Authorization: 'Bearer ' + accessToken, 'Content-Type': 'application/json' },
+          body: JSON.stringify(body)
+        });
+      } catch (e) {
+        throw new Error(friendlySbError(e.message || 'fetch failed', 0));
+      }
+      const data = await res.json().catch(() => ({}));
+      return { ok: res.ok, status: res.status, data };
+    }
+    let r = await putOnce(session.access_token);
+    if (!r.ok && (r.status === 401 || r.status === 403) && getSyncSession()) {
+      session = await ensureFreshToken(true); // 令牌过期时强制刷新一次再重试
+      if (session) r = await putOnce(session.access_token);
+    }
+    if (!r.ok) {
+      const raw = r.data.error_description || r.data.msg || r.data.message || '';
+      const low = raw.toLowerCase();
+      let friendly;
+      if (low.includes('reauthentication') || low.includes('re-auth') || low.includes('nonce')) friendly = '安全策略要求重新验证身份：请先退出登录并重新登录账号，然后再修改密码';
+      else if (low.includes('same password') || low.includes('different from') || low.includes('should be different')) friendly = '新密码不能与当前使用的密码相同，请换一个新密码';
+      else friendly = friendlySbError(raw, r.status);
+      const err = new Error(friendly);
+      err.status = r.status;
+      throw err;
+    }
+    return r.data;
+  }
+
+  function updateLocalSessionUser(userObj) {
+    const s = getSyncSession();
+    if (!s || !userObj) return;
+    s.user = userObj;
+    try { localStorage.setItem(SYNC_SESSION_KEY, JSON.stringify(s)); } catch (e) {}
+  }
+
+  async function handleSaveAccountName(e) {
+    if (e) e.preventDefault();
+    if (aboutBusy) return;
+    if (!validateAboutName(true)) { document.getElementById('aboutNameInput').focus(); return; }
+    const name = document.getElementById('aboutNameInput').value.trim();
+    const session = getSyncSession();
+    const btn = document.getElementById('btnSaveAboutName');
+    if (!session) {
+      // 本地模式：保存本机昵称
+      try { localStorage.setItem(PROFILE_NAME_KEY, name); } catch (e2) {}
+      renderAbout();
+      toast('昵称已保存在本机；登录账号后可同步为云端账号名称', 'success');
+      return;
+    }
+    aboutBusy = true;
+    btn.disabled = true; btn.textContent = '保存中…'; btn.style.opacity = '0.6';
+    try {
+      const updatedUser = await sbAuthPutUser({ data: { display_name: name } });
+      updateLocalSessionUser(updatedUser);
+      try { localStorage.setItem(PROFILE_NAME_KEY, name); } catch (e2) {}
+      renderAbout();
+      toast('账号名称已修改为「' + name + '」', 'success');
+    } catch (err) {
+      document.getElementById('aboutNameError').textContent = '';
+      toast('保存名称失败：' + ((err && err.message) || '网络异常'), 'error');
+      if (err && err.authRequired) openAuthScreen('login', { firstOpen: false });
+    } finally {
+      aboutBusy = false;
+      if (!isPasswordScreenOpen() && getSyncSession()) { btn.disabled = false; btn.textContent = '保存名称'; btn.style.opacity = ''; }
+      else if (!getSyncSession()) { btn.disabled = false; btn.textContent = '保存名称'; btn.style.opacity = ''; }
+    }
+  }
+
+  /* 独立修改密码界面控制 */
+  function isPasswordScreenOpen() {
+    const el = document.getElementById('passwordScreen');
+    return !!(el && !el.hidden);
+  }
+
+  function setPwdNotice(msg, kind) {
+    const el = document.getElementById('pwdNotice');
+    if (!el) return;
+    if (!msg) { el.hidden = true; el.innerHTML = ''; el.className = 'auth-notice'; return; }
+    el.className = 'auth-notice' + (kind ? ' ' + kind : '');
+    el.textContent = msg;
+    el.hidden = false;
+  }
+
+  function isPwdInputValidNow() {
+    const p1 = document.getElementById('newPwdInput').value;
+    const p2 = document.getElementById('confirmPwdInput').value;
+    return p1.length >= 6 && p1.length <= 72 && p2.length >= 6 && p2 === p1;
+  }
+
+  function updatePwdSubmitState() {
+    const btn = document.getElementById('btnPwdSubmit');
+    if (!btn) return;
+    const ok = isPwdInputValidNow() && !pwdBusy;
+    btn.disabled = !ok;
+    btn.style.opacity = ok ? '' : '0.6';
+    btn.textContent = pwdBusy ? '正在修改密码…' : '确认修改密码';
+  }
+
+  function validatePwdField(field, reveal) {
+    const p1El = document.getElementById('newPwdInput');
+    const p2El = document.getElementById('confirmPwdInput');
+    const p1 = p1El.value, p2 = p2El.value;
+    if (field === 'new') {
+      let err = '';
+      if (!p1) err = '请输入新密码';
+      else if (p1.length < 6) err = '新密码长度至少 6 位';
+      p1El.classList.toggle('invalid', !!err);
+      p1El.setAttribute('aria-invalid', err ? 'true' : 'false');
+      document.getElementById('newPwdError').textContent = reveal ? err : '';
+      if (reveal || p2) validatePwdField('confirm', reveal);
+      return !err;
+    } else {
+      let err = '';
+      if (!p2) err = '请再次输入新密码';
+      else if (p2 !== p1) err = '两次输入的密码不一致';
+      p2El.classList.toggle('invalid', !!err);
+      p2El.setAttribute('aria-invalid', err ? 'true' : 'false');
+      document.getElementById('confirmPwdError').textContent = reveal ? err : '';
+      return !err;
+    }
+  }
+
+  function resetPwdFormState() {
+    const p1 = document.getElementById('newPwdInput');
+    const p2 = document.getElementById('confirmPwdInput');
+    p1.value = ''; p2.value = '';
+    p1.type = 'password'; p2.type = 'password';
+    p1.classList.remove('invalid'); p2.classList.remove('invalid');
+    p1.removeAttribute('aria-invalid'); p2.removeAttribute('aria-invalid');
+    document.getElementById('newPwdError').textContent = '';
+    document.getElementById('confirmPwdError').textContent = '';
+    ['btnPwdToggle1', 'btnPwdToggle2'].forEach((id, i) => {
+      const b = document.getElementById(id);
+      b.textContent = '显示';
+      b.setAttribute('aria-pressed', 'false');
+      b.setAttribute('aria-label', i === 0 ? '显示新密码' : '显示确认新密码');
+    });
+    setPwdNotice('', '');
+    updatePwdSubmitState();
+  }
+
+  function openPasswordScreen() {
+    const session = getSyncSession();
+    if (!session) {
+      toast('修改密码需要先登录账号，请先在登录 / 注册界面登录', 'error');
+      openAuthScreen('login', { firstOpen: false });
+      return;
+    }
+    const el = document.getElementById('passwordScreen');
+    if (!el) return;
+    if (isAuthScreenOpen()) closeAuthScreen({ markChoice: true });
+    if (el.hidden) pwdPrevFocus = document.activeElement;
+    resetPwdFormState();
+    document.getElementById('pwdAccountEmail').textContent = session.user && session.user.email ? '（' + session.user.email + '）' : '';
+    el.hidden = false;
+    document.body.classList.add('auth-open');
+    setTimeout(() => { if (isPasswordScreenOpen()) document.getElementById('newPwdInput').focus({ preventScroll: true }); }, 30);
+  }
+
+  function closePasswordScreen() {
+    const el = document.getElementById('passwordScreen');
+    if (!el || el.hidden || pwdBusy) return;
+    el.hidden = true;
+    if (!isAuthScreenOpen()) document.body.classList.remove('auth-open');
+    resetPwdFormState(); // 关闭即清空密码输入，不留存敏感信息
+    if (pwdPrevFocus && document.contains(pwdPrevFocus) && typeof pwdPrevFocus.focus === 'function') {
+      try { pwdPrevFocus.focus({ preventScroll: true }); } catch (e) {}
+    }
+    pwdPrevFocus = null;
+    renderAbout();
+  }
+
+  async function handleChangePasswordSubmit(e) {
+    if (e) e.preventDefault();
+    if (pwdBusy) return;
+    const ok1 = validatePwdField('new', true);
+    const ok2 = validatePwdField('confirm', true);
+    updatePwdSubmitState();
+    if (!ok1 || !ok2) return;
+    const newPwd = document.getElementById('newPwdInput').value;
+    pwdBusy = true;
+    updatePwdSubmitState();
+    document.getElementById('btnPwdBack').disabled = true;
+    document.getElementById('btnPwdCancel').disabled = true;
+    setPwdNotice('正在向服务器提交新密码，请稍候…', '');
+    try {
+      await sbAuthPutUser({ password: newPwd });
+      pwdBusy = false;
+      closePasswordScreen();
+      toast('密码修改成功！下次登录请使用新密码', 'success');
+      switchPage('about');
+    } catch (err) {
+      setPwdNotice('密码修改未成功：' + ((err && err.message) || '网络异常，请稍后重试'), 'error');
+      if (err && err.authRequired) { closePasswordScreen(); openAuthScreen('login', { firstOpen: false }); }
+    } finally {
+      pwdBusy = false;
+      const back = document.getElementById('btnPwdBack');
+      const cancel = document.getElementById('btnPwdCancel');
+      if (back) back.disabled = false;
+      if (cancel) cancel.disabled = false;
+      if (isPasswordScreenOpen()) updatePwdSubmitState();
+    }
+  }
+
+  // 退出登录：清除云端会话并跳转至注册 / 登录界面
+  async function logoutAndGoToAuth() {
+    if (aboutBusy) return;
+    aboutBusy = true;
+    const btn = document.getElementById('btnAboutLogout');
+    if (btn) { btn.disabled = true; btn.textContent = '退出登录中…'; btn.style.opacity = '0.65'; }
+    try {
+      if (isPasswordScreenOpen()) { pwdBusy = false; closePasswordScreen(); }
+      await handleSyncLogoutClick(); // 清除本地会话、重置同步状态、更新设置页与顶部/侧栏登录按钮
+      try { resetLocalSyncSnapshot(); } catch (e) {}
+      switchPage('dashboard');
+      openAuthScreen('login', { firstOpen: true });
+      setAuthMode('login', { keepNotice: true });
+      setAuthNotice('已退出当前账号。你可以重新登录 / 注册账号，也可以选择「暂不登录」继续在本机记账。', 'ok');
+      toast('已退出登录', 'success');
+    } finally {
+      aboutBusy = false;
+      if (btn) { btn.disabled = false; btn.textContent = '退出登录'; btn.style.opacity = ''; }
+    }
+  }
+
+  function initAboutEvents() {
+    document.getElementById('aboutNameForm').onsubmit = handleSaveAccountName;
+    document.getElementById('aboutNameInput').addEventListener('input', () => { validateAboutName(true); });
+    document.getElementById('aboutNameInput').addEventListener('blur', () => { validateAboutName(true); });
+    document.getElementById('btnOpenChangePwd').onclick = openPasswordScreen;
+    document.getElementById('btnAboutLogout').onclick = logoutAndGoToAuth;
+    document.getElementById('btnAboutGoAuth').onclick = () => openAuthScreen('login', { firstOpen: false });
+
+    const bindToggle = (btnId, inputId, labelShow, labelHide) => {
+      document.getElementById(btnId).onclick = () => {
+        const inp = document.getElementById(inputId);
+        const showing = inp.type === 'text';
+        inp.type = showing ? 'password' : 'text';
+        const btn = document.getElementById(btnId);
+        btn.textContent = showing ? '显示' : '隐藏';
+        btn.setAttribute('aria-pressed', showing ? 'false' : 'true');
+        btn.setAttribute('aria-label', showing ? labelShow : labelHide);
+      };
+    };
+    bindToggle('btnPwdToggle1', 'newPwdInput', '显示新密码', '隐藏新密码');
+    bindToggle('btnPwdToggle2', 'confirmPwdInput', '显示确认新密码', '隐藏确认新密码');
+
+    document.getElementById('newPwdInput').addEventListener('input', () => { validatePwdField('new', true); updatePwdSubmitState(); });
+    document.getElementById('confirmPwdInput').addEventListener('input', () => { validatePwdField('confirm', true); updatePwdSubmitState(); });
+    document.getElementById('newPwdInput').addEventListener('blur', () => { validatePwdField('new', true); updatePwdSubmitState(); });
+    document.getElementById('confirmPwdInput').addEventListener('blur', () => { validatePwdField('confirm', true); updatePwdSubmitState(); });
+    document.getElementById('changePwdForm').onsubmit = handleChangePasswordSubmit;
+    document.getElementById('btnPwdBack').onclick = closePasswordScreen;
+    document.getElementById('btnPwdCancel').onclick = closePasswordScreen;
+
+    document.getElementById('passwordScreen').addEventListener('keydown', e => {
+      if (e.key !== 'Tab') return;
+      const focusables = Array.from(document.querySelectorAll('#passwordScreen button:not([disabled]), #passwordScreen input')).filter(el => el.offsetParent !== null);
+      if (!focusables.length) return;
+      const first = focusables[0], last = focusables[focusables.length - 1];
+      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+    });
   }
 
   /* ==================== 网页动效与点击反馈（增量增强，不改动业务逻辑） ==================== */
@@ -5562,7 +6057,8 @@ self.addEventListener('fetch', event => {
       if (e.target.id === 'modalMask') closeModal();
     });
     document.addEventListener('keydown', e => {
-      if (e.key === 'Escape' && document.getElementById('modalMask').classList.contains('show')) closeModal();
+      if (e.key === 'Escape' && isPasswordScreenOpen() && !pwdBusy) closePasswordScreen();
+      else if (e.key === 'Escape' && document.getElementById('modalMask').classList.contains('show')) closeModal();
       else if (e.key === 'Escape' && isAuthScreenOpen() && !authBusy) chooseLocalOnlyAndClose();
     });
 
