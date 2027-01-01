@@ -923,6 +923,34 @@
   .settings-wide { grid-column: 1 / -1; }
   .pwa-status { display:inline-block; padding:2px 8px; border-radius:99px; font-size:12px; background:var(--primary-soft); color:var(--link); font-weight:600; }
 
+  /* ========== 账单明细：当月结余与月度结余徽标 ========== */
+  .bills-summary-right { display: inline-flex; align-items: center; justify-content: flex-end; gap: 8px 12px; flex-wrap: wrap; min-width: 0; }
+  .net-pill {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 4px 11px; border-radius: 999px; font-size: 12.5px; font-weight: 700;
+    line-height: 1.4; white-space: nowrap; border: 1px solid var(--border);
+  }
+  .net-pill .net-dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; background: currentColor; }
+  .net-pill.net-pos { color: #047857; background: #ecfdf5; border-color: #a7f3d0; }
+  .net-pill.net-pos .net-dot { background: #059669; }
+  .net-pill.net-neg { color: #be123c; background: #fff1f2; border-color: #fecdd3; }
+  .net-pill.net-neg .net-dot { background: #e11d48; }
+  .net-pill.net-zero { color: var(--text-secondary); background: var(--surface-2); border-color: var(--border); }
+  html[data-theme="dark"] .net-pill.net-pos { color: #34d399; background: rgba(16, 185, 129, 0.14); border-color: rgba(52, 211, 153, 0.35); }
+  html[data-theme="dark"] .net-pill.net-neg { color: #fda4af; background: rgba(244, 63, 94, 0.14); border-color: rgba(253, 164, 175, 0.32); }
+  html[data-theme="dark"] .net-pill.net-zero { color: var(--text); background: var(--surface-2); }
+  .bills-month-net-row {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+    padding: 10px 12px; margin-bottom: 14px;
+    background: var(--surface-2); border: 1px solid var(--border-soft); border-radius: 10px;
+  }
+  .bills-month-net-row .mn-label { font-size: 12.5px; font-weight: 600; color: var(--text-secondary); margin-right: 4px; }
+  @media (max-width: 767px) {
+    .bills-summary-right { width: 100%; justify-content: flex-start; margin-top: 6px; }
+    .net-pill { min-height: 30px; font-size: 13px; padding: 5px 12px; }
+    .bills-month-net-row { gap: 8px; padding: 10px; }
+  }
+
   /* ========== 响应式断点统一维护区 ==========
      桌面端：>= 1024px（保持原左右两栏布局不变）
      平板端：768px – 1023px（左侧收窄为 76px 图标窄轨 + tooltip，汇总卡移至主区顶部）
@@ -2057,7 +2085,8 @@
         </div>
 
         <div class="card">
-          <h2 class="card-title"><span>账单列表</span><span class="sub" id="billsCountText"></span></h2>
+          <h2 class="card-title"><span>账单列表</span><span class="bills-summary-right"><span class="sub" id="billsCountText"></span><span class="net-pill net-zero" id="billsNetPill" title="当月结余 = 当月全部收入 − 当月全部支出"><span class="net-dot" aria-hidden="true"></span><span id="billsNetPillText">当月结余 ¥0.00</span></span></span></h2>
+          <div id="billsMonthNetRow" class="bills-month-net-row" hidden></div>
           <div id="billsContainer"></div>
         </div>
       </section>
@@ -2501,7 +2530,7 @@
 <!-- 内联 Service Worker 源码（与 sw.js 同步，用于回退注册） -->
 <script type="text/plain" id="swCode">
 // Service Worker：缓存核心静态资源，实现断网离线打开
-const CACHE_NAME = 'personal-ledger-v14';
+const CACHE_NAME = 'personal-ledger-v15';
 const CORE_ASSETS = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png'];
 
 self.addEventListener('install', event => {
@@ -3780,6 +3809,68 @@ self.addEventListener('fetch', event => {
     });
   }
 
+  function netToneClass(cents) { return cents > 0 ? 'net-pos' : cents < 0 ? 'net-neg' : 'net-zero'; }
+  function formatNetCents(cents) {
+    const sign = cents > 0 ? '+' : cents < 0 ? '-' : '';
+    return sign + '¥' + formatMoney(Math.abs(cents));
+  }
+
+  // 计算指定月份（YYYY-MM）的当月结余：该月全部记录的收入 - 支出（不受类型/关键词筛选影响）
+  function calcMonthNet(monthStr) {
+    let inc = 0, exp = 0;
+    for (const r of state.records) {
+      if (r.date && r.date.slice(0, 7) === monthStr) {
+        if (r.type === 'income') inc += r.amount; else if (r.type === 'expense') exp += r.amount;
+      }
+    }
+    return { inc, exp, net: inc - exp };
+  }
+
+  function renderBillsNetSummary() {
+    const pill = document.getElementById('billsNetPill');
+    const pillText = document.getElementById('billsNetPillText');
+    const multiRow = document.getElementById('billsMonthNetRow');
+    if (!pill || !pillText || !multiRow) return;
+    const ym = state.filters.month;
+    if (ym && isValidMonthStr(ym)) {
+      const m = calcMonthNet(ym);
+      pill.hidden = false;
+      pill.className = 'net-pill ' + netToneClass(m.net);
+      pillText.textContent = '当月结余 ' + formatNetCents(m.net);
+      pill.title = ym + ' 当月收入 ¥' + formatMoney(m.inc) + ' − 当月支出 ¥' + formatMoney(m.exp) + ' = ' + formatNetCents(m.net) + '（按当月全部收支计算）';
+      multiRow.hidden = true;
+      multiRow.innerHTML = '';
+    } else {
+      // 全部月份（或跨月日期范围）模式：按自然月逐月列出当月结余，收入>支出绿、支出>收入红
+      const byMonth = new Map();
+      state.records.forEach(r => {
+        const mKey = r.date ? r.date.slice(0, 7) : '';
+        if (!isValidMonthStr(mKey)) return;
+        if (state.filters.start && r.date < state.filters.start) return;
+        if (state.filters.end && r.date > state.filters.end) return;
+        if (!byMonth.has(mKey)) byMonth.set(mKey, { inc: 0, exp: 0 });
+        const o = byMonth.get(mKey);
+        if (r.type === 'income') o.inc += r.amount; else if (r.type === 'expense') o.exp += r.amount;
+      });
+      const months = [...byMonth.keys()].sort((a, b) => b.localeCompare(a));
+      if (!months.length) {
+        pill.hidden = true;
+        multiRow.hidden = true;
+        multiRow.innerHTML = '';
+        return;
+      }
+      pill.hidden = true;
+      multiRow.hidden = false;
+      multiRow.innerHTML = '<span class="mn-label">各月结余：</span>' + months.map(mKey => {
+        const o = byMonth.get(mKey);
+        const net = o.inc - o.exp;
+        const label = Number(mKey.slice(0, 4)) + '-' + mKey.slice(5);
+        return '<span class="net-pill ' + netToneClass(net) + '" title="' + mKey + ' 当月收入 ¥' + formatMoney(o.inc) + ' − 当月支出 ¥' + formatMoney(o.exp) + '">' +
+          '<span class="net-dot" aria-hidden="true"></span>' + label + ' ' + formatNetCents(net) + '</span>';
+      }).join('');
+    }
+  }
+
   function renderBills() {
     renderFilterCategoryOptions();
     renderFilterCatTags();
@@ -3800,6 +3891,7 @@ self.addEventListener('fetch', event => {
     const totalInc = list.reduce((s, r) => s + (r.type === 'income' ? r.amount : 0), 0);
     document.getElementById('billsCountText').textContent =
       `共 ${list.length} 笔 · 收入 ¥${formatMoney(totalInc)} · 支出 ¥${formatMoney(totalExp)}`;
+    renderBillsNetSummary();
 
     const box = document.getElementById('billsContainer');
     if (!list.length) {
