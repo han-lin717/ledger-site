@@ -1418,6 +1418,160 @@
     .brand-badge:hover .ui-icon { transform: scale(1.08) rotate(-6deg); }
   }
 
+  /* ==================== 总余额主卡与界面细节微调 ==================== */
+  .balance-hero {
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 18px 28px;
+    padding: 22px 24px;
+    margin-bottom: 20px;
+    border-radius: var(--radius);
+    border: 1px solid var(--border);
+    background:
+      radial-gradient(110% 170% at 100% 0%, var(--primary-soft) 0%, transparent 62%),
+      linear-gradient(135deg, var(--card-bg) 0%, var(--surface-2) 100%);
+    box-shadow: var(--shadow);
+    transition: box-shadow .25s cubic-bezier(0.22, 1, 0.36, 1), border-color .25s ease, transform .25s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .balance-hero::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 22px;
+    bottom: 22px;
+    width: 4px;
+    border-radius: 0 4px 4px 0;
+    background: linear-gradient(180deg, var(--primary), #60a5fa);
+    transition: background .25s ease;
+  }
+  .balance-hero.is-negative::before { background: linear-gradient(180deg, var(--expense), #fb7185); }
+  .bh-main { min-width: 0; flex: 1 1 280px; }
+  .bh-label-row { display: flex; align-items: center; flex-wrap: wrap; gap: 9px; margin-bottom: 8px; }
+  .bh-icon {
+    width: 32px; height: 32px; border-radius: 9px;
+    display: inline-flex; align-items: center; justify-content: center;
+    background: var(--primary); color: #ffffff; flex-shrink: 0;
+    box-shadow: 0 4px 12px rgba(37, 99, 235, 0.22);
+  }
+  .bh-icon .ui-icon { width: 18px; height: 18px; }
+  .bh-title { font-size: 15px; font-weight: 700; color: var(--text); letter-spacing: .3px; }
+  .bh-pill {
+    font-size: 11.5px; font-weight: 600; color: var(--text-secondary);
+    background: var(--surface-3); border: 1px solid var(--border-soft);
+    padding: 2px 9px; border-radius: 999px; line-height: 1.5;
+  }
+  .bh-amount {
+    font-size: clamp(30px, 3.3vw, 42px);
+    font-weight: 800;
+    line-height: 1.18;
+    letter-spacing: -0.5px;
+    color: var(--text);
+    word-break: break-word;
+    transition: color .25s ease;
+  }
+  .balance-hero.is-negative .bh-amount { color: var(--expense); }
+  .bh-formula {
+    margin-top: 9px;
+    font-size: 13px;
+    color: var(--text-secondary);
+    display: flex; align-items: center; flex-wrap: wrap; gap: 5px 8px;
+    line-height: 1.5;
+  }
+  .bh-formula .f-inc { color: var(--income); font-weight: 600; }
+  .bh-formula .f-exp { color: var(--expense); font-weight: 600; }
+  .bh-formula .f-op { opacity: .75; }
+  .bh-side { flex: 1 1 380px; min-width: 0; display: flex; flex-direction: column; gap: 12px; }
+  .bh-stats {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+    background: var(--card-bg);
+    border: 1px solid var(--border-soft);
+    border-radius: 11px;
+    padding: 11px 13px;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+  }
+  .bh-stat { min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+  .bh-stat + .bh-stat { border-left: 1px solid var(--border-soft); padding-left: 10px; }
+  .bh-stat-l { font-size: 12px; color: var(--text-secondary); }
+  .bh-stat-v {
+    font-size: clamp(14px, 1.35vw, 17px); font-weight: 700; color: var(--text);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .bh-stat-v.income { color: var(--income); }
+  .bh-stat-v.expense { color: var(--expense); }
+  .bh-actions { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 10px; }
+  .bh-init-btn { color: var(--text); max-width: 100%; }
+  .bh-init-btn span { display: inline-flex; align-items: center; gap: 5px; min-width: 0; }
+  .bh-init-btn b { font-weight: 600; max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .bh-init-btn .ui-icon { width: 14px; height: 14px; color: var(--text-secondary); }
+  #btnBalanceAdd .ui-icon { width: 16px; height: 16px; }
+
+  /* 概览小卡错峰入场（页面切换时） */
+  .page.anim-enter .balance-hero { animation: cardRiseIn .46s cubic-bezier(0.22, 1, 0.36, 1) both; }
+  .page.anim-enter .overview-card { animation: cardRiseIn .44s cubic-bezier(0.22, 1, 0.36, 1) both; }
+  .page.anim-enter .overview-card:nth-child(1) { animation-delay: 35ms; }
+  .page.anim-enter .overview-card:nth-child(2) { animation-delay: 65ms; }
+  .page.anim-enter .overview-card:nth-child(3) { animation-delay: 95ms; }
+  .page.anim-enter .overview-card:nth-child(4) { animation-delay: 125ms; }
+  .page.anim-enter .overview-card:nth-child(5) { animation-delay: 155ms; }
+
+  /* 细节微调：较上月箭头基线对齐、侧栏细滚动条、桌面精确指针悬停反馈 */
+  .ov-sub { display: flex; align-items: center; gap: 2px; flex-wrap: wrap; line-height: 1.5; }
+  .ov-sub .ui-icon { width: 14px; height: 14px; margin: 0 1px; }
+  .sidebar { scrollbar-width: thin; scrollbar-color: rgba(148, 163, 184, 0.32) transparent; }
+
+  @media (hover: hover) and (pointer: fine) {
+    .overview-card {
+      transition: transform .24s cubic-bezier(0.22, 1, 0.36, 1), box-shadow .24s ease, border-color .24s ease;
+    }
+    .overview-card:hover {
+      transform: translateY(-2px);
+      border-color: rgba(37, 99, 235, 0.32);
+      box-shadow: 0 8px 22px -8px rgba(37, 99, 235, 0.18), var(--shadow);
+    }
+    .balance-hero:hover { box-shadow: 0 12px 30px -12px rgba(37, 99, 235, 0.2), var(--shadow-lg); }
+    .recent-item { border-radius: 10px; transition: background-color .2s ease; }
+    .recent-item:hover { background: var(--surface-2); }
+    .recent-item .cat-icon { transition: transform .25s cubic-bezier(0.22, 1, 0.36, 1); }
+    .recent-item:hover .cat-icon { transform: scale(1.05); }
+    .summary-card { transition: border-color .2s ease, box-shadow .25s ease; }
+    .summary-card:hover { border-color: rgba(148, 163, 184, 0.32); }
+  }
+
+  @media (max-width: 1180px) {
+    .balance-hero { padding: 20px; }
+    .bh-side { flex-basis: 100%; }
+  }
+  @media (max-width: 767px) {
+    .balance-hero {
+      gap: 12px;
+      padding: 15px 14px 14px 17px;
+      margin-bottom: 14px;
+      border-radius: 12px;
+    }
+    .balance-hero::before { top: 14px; bottom: 14px; }
+    .bh-main { flex: 1 1 100%; }
+    .bh-label-row { gap: 8px; margin-bottom: 6px; }
+    .bh-icon { width: 28px; height: 28px; border-radius: 8px; }
+    .bh-icon .ui-icon { width: 16px; height: 16px; }
+    .bh-title { font-size: 14px; }
+    .bh-amount { font-size: clamp(27px, 8.6vw, 36px); }
+    .bh-formula { font-size: 12px; margin-top: 6px; gap: 4px 6px; }
+    .bh-side { flex: 1 1 100%; gap: 10px; }
+    .bh-stats { padding: 9px 8px; gap: 6px; border-radius: 10px; }
+    .bh-stat + .bh-stat { padding-left: 7px; }
+    .bh-stat-l { font-size: 11px; }
+    .bh-stat-v { font-size: clamp(12px, 3.4vw, 14.5px); }
+    .bh-actions { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 8px; }
+    .bh-actions .btn { width: 100%; min-height: 44px; padding: 8px 8px; font-size: 12.5px; }
+    .bh-init-btn b { max-width: 110px; }
+  }
+
   /* 汇总卡数值更新柔光环 */
   @keyframes summaryGlow {
     0% { box-shadow: 0 0 0 0 rgba(59, 130, 246, 0.42); }
@@ -1486,7 +1640,7 @@
       transition-delay: 0ms !important;
       scroll-behavior: auto !important;
     }
-    .page.anim-enter, .page.anim-enter .card, .modal, .modal-mask.show .modal, .modal-mask.sheet-mode .modal { animation: none !important; }
+    .page.anim-enter, .page.anim-enter .card, .page.anim-enter .overview-card, .page.anim-enter .balance-hero, .modal, .modal-mask.show .modal, .modal-mask.sheet-mode .modal { animation: none !important; }
     .ripple-ink, .fx-particle, .fx-float { display: none !important; }
   }
 
@@ -1741,6 +1895,43 @@
           <button type="button" class="btn btn-primary" id="btnLoadSampleHero">载入示例数据</button>
         </div>
 
+        <section class="balance-hero" id="balanceHero" aria-label="总余额概览">
+          <div class="bh-main">
+            <div class="bh-label-row">
+              <span class="bh-icon"><svg class="ui-icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M21 12V7H5a2 2 0 0 1 0-4h14v4"/><path d="M3 5v14a2 2 0 0 0 2 2h16v-5"/><path d="M18 12a2 2 0 0 0 0 4h4v-4Z"/></svg></span>
+              <span class="bh-title">总余额</span>
+              <span class="bh-pill" id="balancePill">累计可用结余</span>
+            </div>
+            <div class="bh-amount num" id="balanceHeroValue">¥0.00</div>
+            <div class="bh-formula" id="balanceHeroFormula">
+              <span class="f-op">总余额 =</span>
+              <span class="f-inc">累计收入 ¥0.00</span>
+              <span class="f-op">−</span>
+              <span class="f-exp">累计支出 ¥0.00</span>
+            </div>
+          </div>
+          <div class="bh-side">
+            <div class="bh-stats">
+              <div class="bh-stat">
+                <span class="bh-stat-l">累计收入</span>
+                <strong class="bh-stat-v income num" id="balanceTotalInc">¥0.00</strong>
+              </div>
+              <div class="bh-stat">
+                <span class="bh-stat-l">累计支出</span>
+                <strong class="bh-stat-v expense num" id="balanceTotalExp">¥0.00</strong>
+              </div>
+              <div class="bh-stat">
+                <span class="bh-stat-l">本月净结余</span>
+                <strong class="bh-stat-v num" id="balanceMonthNet">¥0.00</strong>
+              </div>
+            </div>
+            <div class="bh-actions">
+              <button type="button" class="btn btn-sm bh-init-btn" id="btnEditInitialBal" title="设置期初本金，默认 ¥0.00"><svg class="ui-icon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg><span>期初 <b class="num" id="balanceInitVal">¥0.00</b></span></button>
+              <button type="button" class="btn btn-sm btn-primary" id="btnBalanceAdd"><svg class="ui-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14"/></svg><span>记一笔</span></button>
+            </div>
+          </div>
+        </section>
+
         <div class="overview-grid">
           <div class="overview-card">
             <div class="ov-label" id="ovMonthLabel1">本月收入</div>
@@ -1754,6 +1945,7 @@
           <div class="overview-card">
             <div class="ov-label">本月结余</div>
             <div class="ov-value num" id="ovBalance">¥0.00</div>
+            <div class="ov-sub" id="ovTotalBalSub" style="font-weight:600;">总余额 ¥0.00</div>
           </div>
           <div class="overview-card">
             <div class="ov-label">本月日均支出</div>
@@ -2309,7 +2501,7 @@
 <!-- 内联 Service Worker 源码（与 sw.js 同步，用于回退注册） -->
 <script type="text/plain" id="swCode">
 // Service Worker：缓存核心静态资源，实现断网离线打开
-const CACHE_NAME = 'personal-ledger-v13';
+const CACHE_NAME = 'personal-ledger-v14';
 const CORE_ASSETS = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png'];
 
 self.addEventListener('install', event => {
@@ -2547,6 +2739,7 @@ self.addEventListener('fetch', event => {
   /* ==================== 状态与持久化 ==================== */
   let state = {
     version: DATA_VERSION,
+    initialBalance: 0,
     categories: [],
     records: [],
     tombstones: {},
@@ -2695,7 +2888,9 @@ self.addEventListener('fetch', event => {
       });
     }
 
-    return { version: DATA_VERSION, categories: cats, records, tombstones, budgets, recurring, lastExportAt, theme, meta: { createdAt, profileUpdatedAt, catTombstones } };
+    const initRaw = Number(data.initialBalance !== undefined ? data.initialBalance : (data.meta && data.meta.initialBalance));
+    const initialBalance = Number.isSafeInteger(initRaw) && Math.abs(initRaw) <= 999999999999 ? initRaw : 0;
+    return { version: DATA_VERSION, initialBalance, categories: cats, records, tombstones, budgets, recurring, lastExportAt, theme, meta: { createdAt, profileUpdatedAt, catTombstones } };
   }
   // 暴露给外部测试或调试调用
   window.migrateData = migrate;
@@ -2714,6 +2909,7 @@ self.addEventListener('fetch', event => {
       state.tombstones = migrated.tombstones || {};
       state.budgets = migrated.budgets;
       state.recurring = migrated.recurring;
+      state.initialBalance = migrated.initialBalance || 0;
       state.lastExportAt = migrated.lastExportAt;
       state.meta = migrated.meta;
       if (['light', 'dark', 'system'].includes(migrated.theme) && !savedTheme) state.theme = migrated.theme;
@@ -2743,6 +2939,7 @@ self.addEventListener('fetch', event => {
         tombstones: state.tombstones || {},
         budgets: state.budgets,
         recurring: state.recurring,
+        initialBalance: state.initialBalance || 0,
         lastExportAt: state.lastExportAt,
         theme: state.theme,
         meta: state.meta
@@ -2939,6 +3136,7 @@ self.addEventListener('fetch', event => {
     animateNumericText(document.getElementById('sumToday'), s.todayCents, v => formatMoney(v));
     animateNumericText(document.getElementById('sumMonth'), s.monthCents, v => formatMoney(v));
     animateNumericText(document.getElementById('sumTotal'), s.totalCents, v => formatMoney(v));
+    renderTotalBalance();
     renderSidebarBudgetAlert();
   }
 
@@ -3275,6 +3473,120 @@ self.addEventListener('fetch', event => {
     }, 50);
   }
 
+  /* ==================== 总余额计算、渲染与期初设置 ==================== */
+  function calcTotalBalance() {
+    const monthPrefix = currentMonthStr();
+    let incCents = 0, expCents = 0, monthNetCents = 0;
+    state.records.forEach(r => {
+      const isMonth = r.date.slice(0, 7) === monthPrefix;
+      if (r.type === 'income') {
+        incCents += r.amount;
+        if (isMonth) monthNetCents += r.amount;
+      } else {
+        expCents += r.amount;
+        if (isMonth) monthNetCents -= r.amount;
+      }
+    });
+    const initCents = Number.isSafeInteger(state.initialBalance) ? state.initialBalance : 0;
+    return { initCents, incCents, expCents, monthNetCents, totalCents: initCents + incCents - expCents };
+  }
+
+  function formatSignedYuan(cents) {
+    return (cents < 0 ? '-¥' : '¥') + formatMoney(Math.abs(cents));
+  }
+
+  function renderTotalBalance() {
+    const hero = document.getElementById('balanceHero');
+    if (!hero) return;
+    const b = calcTotalBalance();
+    hero.classList.toggle('is-negative', b.totalCents < 0);
+    animateNumericText(document.getElementById('balanceHeroValue'), b.totalCents, formatSignedYuan);
+    animateNumericText(document.getElementById('balanceTotalInc'), b.incCents, v => '¥' + formatMoney(Math.abs(v)));
+    animateNumericText(document.getElementById('balanceTotalExp'), b.expCents, v => '¥' + formatMoney(Math.abs(v)));
+    const mEl = document.getElementById('balanceMonthNet');
+    animateNumericText(mEl, b.monthNetCents, v => (v > 0 ? '+¥' : v < 0 ? '-¥' : '¥') + formatMoney(Math.abs(v)));
+    mEl.style.color = b.monthNetCents > 0 ? 'var(--income)' : b.monthNetCents < 0 ? 'var(--expense)' : 'var(--text)';
+
+    document.getElementById('balanceInitVal').textContent = formatSignedYuan(b.initCents);
+    const formula = document.getElementById('balanceHeroFormula');
+    const initPart = b.initCents !== 0 ? '<span>期初 <b class="num">' + formatSignedYuan(b.initCents) + '</b></span><span class="f-op">+</span>' : '';
+    formula.innerHTML = initPart
+      + '<span class="f-inc">收入 ¥' + formatMoney(b.incCents) + '</span>'
+      + '<span class="f-op">−</span>'
+      + '<span class="f-exp">支出 ¥' + formatMoney(b.expCents) + '</span>'
+      + (b.totalCents < 0 ? '<span class="bh-pill" style="color:var(--expense);background:var(--expense-soft);border-color:transparent;">当前为负结余</span>' : '');
+
+    const pill = document.getElementById('balancePill');
+    if (pill) pill.textContent = state.records.length ? '全部记录累计结余' : '记一笔后自动更新';
+    const sub = document.getElementById('ovTotalBalSub');
+    if (sub) {
+      sub.textContent = '总余额 ' + formatSignedYuan(b.totalCents);
+      sub.style.color = b.totalCents < 0 ? 'var(--expense)' : 'var(--text-secondary)';
+    }
+    hero.setAttribute('aria-label', '总余额 ' + formatSignedYuan(b.totalCents) + '，累计收入 ' + formatMoney(b.incCents) + ' 元，累计支出 ' + formatMoney(b.expCents) + ' 元');
+
+    document.getElementById('btnBalanceAdd').onclick = () => openAddModal();
+    document.getElementById('btnEditInitialBal').onclick = openInitialBalanceModal;
+  }
+
+  // 期初余额弹窗：允许正负或 0（最多两位小数），实时校验并标红提示
+  function openInitialBalanceModal() {
+    const cur = (state.initialBalance || 0) / 100;
+    openModal(`
+      <h3>设置期初余额</h3>
+      <p class="modal-desc">总余额 = <strong>期初余额 + 累计收入 − 累计支出</strong>。默认期初为 ¥0.00；如果你已有存款或现金想计入总余额，可在此填入起始本金（可为负数或 0）。</p>
+      <form id="initBalForm" novalidate>
+        <div class="field" style="margin-bottom:14px">
+          <label for="initBalInput">期初金额（元，支持负数）</label>
+          <input type="text" inputmode="decimal" id="initBalInput" value="${cur === 0 ? '0.00' : cur.toFixed(2)}" placeholder="例如：5000 或 -200" autocomplete="off" aria-describedby="initBalError">
+          <div class="field-error" id="initBalError" aria-live="polite"></div>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn" id="initBalCancel">取消</button>
+          <button type="submit" class="btn btn-primary" id="initBalSave">保存</button>
+        </div>
+      </form>
+    `);
+    const input = document.getElementById('initBalInput');
+    const errEl = document.getElementById('initBalError');
+    const saveBtn = document.getElementById('initBalSave');
+    const validate = () => {
+      const s = String(input.value || '').trim().replace(/,/g, '');
+      let err = '';
+      if (!s) err = '请输入期初金额（无起始本金可填 0）';
+      else if (!/^-?\d+(\.\d{1,2})?$/.test(s)) err = '请输入数字（最多两位小数，负数前面加 -）';
+      else {
+        const neg = s[0] === '-';
+        const body = neg ? s.slice(1) : s;
+        const parts = body.split('.');
+        const yuan = parseInt(parts[0], 10);
+        const frac = parts[1] ? parseInt((parts[1] + '0').slice(0, 2), 10) : 0;
+        const cents = (yuan * 100 + frac) * (neg ? -1 : 1);
+        if (!Number.isSafeInteger(cents) || Math.abs(cents) > 999999999999) err = '金额过大，请在 ±100 亿元以内';
+        else { input.classList.remove('invalid'); input.removeAttribute('aria-invalid'); return { cents }; }
+      }
+      input.classList.add('invalid');
+      input.setAttribute('aria-invalid', 'true');
+      errEl.textContent = err;
+      return null;
+    };
+    const refreshState = () => { saveBtn.disabled = !validate(); };
+    input.addEventListener('input', refreshState);
+    refreshState();
+    setTimeout(() => { try { input.focus(); input.select(); } catch (e) {} }, 40);
+    document.getElementById('initBalCancel').onclick = closeModal;
+    document.getElementById('initBalForm').onsubmit = e => {
+      e.preventDefault();
+      const res = validate();
+      if (!res) { refreshState(); return; }
+      state.initialBalance = res.cents;
+      saveState();
+      closeModal();
+      refreshAll();
+      toast('期初余额已更新', 'success');
+    };
+  }
+
   /* ==================== 主界面渲染 ==================== */
   function renderDashboard() {
     // 同步设置页的分类增删改，保留当前已选项
@@ -3328,6 +3640,7 @@ self.addEventListener('fetch', event => {
     animateNumericText(document.getElementById('ovBalance'), bal, v => (v < 0 ? '-¥' : '¥') + formatMoney(Math.abs(v)));
     animateNumericText(document.getElementById('ovDailyAvg'), Math.round(exp / daysElapsed), v => '¥' + formatMoney(v));
     animateNumericText(document.getElementById('ovMonthCount'), monthCountNum, v => v + ' 笔');
+    renderTotalBalance();
     document.getElementById('heroEmpty').hidden = state.records.length !== 0;
     renderBackupBanner(monthPrefix);
 
@@ -4121,6 +4434,7 @@ self.addEventListener('fetch', event => {
       records: state.records,
       budgets: state.budgets,
       recurring: state.recurring,
+      initialBalance: state.initialBalance || 0,
       theme: state.theme,
       meta: state.meta
     };
@@ -4194,12 +4508,12 @@ self.addEventListener('fetch', event => {
     }
 
     // 借 migrate 统一规范化 v1/v2 的预算、周期与导出时间字段，并映射到本次导入的分类集合
-    const migrated = migrate({ version: Number(data.version) || 1, categories: cats, records, budgets: data.budgets, recurring: data.recurring, lastExportAt: data.lastExportAt, meta: data.meta });
+    const migrated = migrate({ version: Number(data.version) || 1, categories: cats, records, budgets: data.budgets, recurring: data.recurring, lastExportAt: data.lastExportAt, meta: data.meta, initialBalance: data.initialBalance });
     const validCatIds = new Set(cats.map(c => c.id));
     const budgets = {};
     Object.keys(migrated.budgets).forEach(k => { if (validCatIds.has(k)) budgets[k] = migrated.budgets[k]; });
     const recurring = migrated.recurring.filter(r => validCatIds.has(r.categoryId));
-    return { categories: migrated.categories, records, budgets, recurring, lastExportAt: migrated.lastExportAt };
+    return { categories: migrated.categories, records, budgets, recurring, lastExportAt: migrated.lastExportAt, initialBalance: migrated.initialBalance || 0 };
   }
 
   function handleImportFile(e) {
@@ -4251,6 +4565,7 @@ self.addEventListener('fetch', event => {
       state.budgets = Object.assign({}, data.budgets || {});
       state.recurring = (data.recurring || []).map(r => ({ ...r }));
       state.lastExportAt = data.lastExportAt || Date.now();
+      if (Number.isFinite(data.initialBalance)) state.initialBalance = data.initialBalance;
       processRecurring();
       saveState(); refreshAll();
       toast(`已覆盖导入 ${state.records.length} 条账单`, 'success');
@@ -4623,6 +4938,7 @@ self.addEventListener('fetch', event => {
       categories: state.categories,
       budgets: state.budgets,
       recurring: state.recurring,
+      initialBalance: state.initialBalance || 0,
       catTombstones: (state.meta && state.meta.catTombstones) || {}
     });
   }
@@ -4633,7 +4949,7 @@ self.addEventListener('fetch', event => {
     const buds = Object.keys(obj.budgets || {}).sort().map(k => [k, obj.budgets[k]]);
     const recs = (obj.recurring || []).map(r => [r.id, r.categoryId, r.amount, r.day, r.note || '', !!r.active, r.startMonth, r.lastGeneratedMonth || null]);
     const ctombs = Object.keys(obj.catTombstones || {}).sort().map(k => [k, obj.catTombstones[k]]);
-    return JSON.stringify({ cats, buds, recs, ctombs });
+    return JSON.stringify({ cats, buds, recs, ctombs, initB: Number(obj.initialBalance) || 0 });
   }
 
   // 重建本地快照（在 loadState 初始加载后、每次合并写回后调用）
@@ -4974,6 +5290,7 @@ self.addEventListener('fetch', event => {
       budgets: srcBudgets,
       recurring: srcRecurring,
       lastExportAt: state.lastExportAt,
+      initialBalance: adoptRemoteProf && rProf && Number.isFinite(rProf.initialBalance) ? rProf.initialBalance : (state.initialBalance || 0),
       theme: state.theme,
       meta: Object.assign({}, state.meta, { profileUpdatedAt: Math.max(lProfAt, rProfAt), catTombstones: mergedCatTombs })
     });
@@ -5002,13 +5319,13 @@ self.addEventListener('fetch', event => {
       }
     });
 
-    const nextProfContent = { categories: cleaned.categories, budgets: cleaned.budgets, recurring: cleaned.recurring, catTombstones: cleaned.meta.catTombstones || mergedCatTombs };
+    const nextProfContent = { categories: cleaned.categories, budgets: cleaned.budgets, recurring: cleaned.recurring, catTombstones: cleaned.meta.catTombstones || mergedCatTombs, initialBalance: cleaned.initialBalance || 0 };
     const nextProfAt = Number(cleaned.meta.profileUpdatedAt) || lProfAt || Date.now();
     const needPushProf = !remoteProfRow || nextProfAt > rProfAt
       || (nextProfAt === rProfAt && profileContentString(nextProfContent) !== profileContentString(rProf.payload || {}));
     const profRowToUpsert = needPushProf ? {
       user_id: userId,
-      payload: { categories: nextProfContent.categories, budgets: nextProfContent.budgets, recurring: nextProfContent.recurring, catTombstones: nextProfContent.catTombstones, updatedAt: nextProfAt },
+      payload: { categories: nextProfContent.categories, budgets: nextProfContent.budgets, recurring: nextProfContent.recurring, catTombstones: nextProfContent.catTombstones, initialBalance: nextProfContent.initialBalance, updatedAt: nextProfAt },
       updated_at: nextProfAt
     } : null;
 
@@ -5021,6 +5338,7 @@ self.addEventListener('fetch', event => {
       state.tombstones = cleaned.tombstones;
       state.budgets = cleaned.budgets;
       state.recurring = cleaned.recurring;
+      state.initialBalance = cleaned.initialBalance || 0;
       state.meta = cleaned.meta;
       saveState();
     } finally {
@@ -6561,7 +6879,7 @@ self.addEventListener('fetch', event => {
   }
 
   function pulseSummaryCard(el) {
-    const card = el.closest('.summary-card') || el.closest('.overview-card');
+    const card = el.closest('.summary-card') || el.closest('.overview-card') || el.closest('.balance-hero');
     if (!card) return;
     card.classList.remove('summary-flash');
     void card.offsetWidth;
